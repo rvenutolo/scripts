@@ -95,6 +95,7 @@
               markdownlint-cli2
               editorconfig-checker
               typos
+              gitleaks
               actionlint
               zizmor
               check-jsonschema

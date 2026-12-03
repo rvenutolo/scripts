@@ -50,9 +50,6 @@
             "context": "dependency-review"
           },
           {
-            "context": "gitleaks"
-          },
-          {
             "context": "governance"
           },
           {

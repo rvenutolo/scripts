@@ -10,6 +10,20 @@ setup() {
   # .ci/build-site carries the tests for the real thing.
   export DOCS_DIR_OVERRIDE="${BATS_TEST_TMPDIR}/docs"
   cli_shim::record mkdocs
+  # The suite grades this checkout, and CI's test jobs check out shallow, where
+  # the gitleaks step fails by design. The git shim answers the shallow probe
+  # from a file (full history by default) and passes everything else through;
+  # gitleaks passes. The tests for that step rewrite the file or the shim.
+  local real_git
+  real_git="$(command -v git)"
+  printf 'false\n' > "${BATS_TEST_TMPDIR}/is-shallow"
+  path_shim::add git "#!/usr/bin/env bash
+if [[ \"\$*\" == *'rev-parse --is-shallow-repository' ]]; then
+  cat '${BATS_TEST_TMPDIR}/is-shallow'
+  exit 0
+fi
+exec '${real_git}' \"\$@\""
+  path_shim::add gitleaks 'exit 0'
   load '../test_helper/devshell_nix'
   devshell_nix::setup
 }
@@ -83,6 +97,46 @@ exit 0"
   run_check "${AGG}"
   assert_failure
   assert_output --partial 'one or more lint checks failed'
+}
+
+@test "a gitleaks finding fails the run" {
+  path_shim::add gitleaks "#!/usr/bin/env bash
+touch '${BATS_TEST_TMPDIR}/gitleaks-ran'
+exit 1"
+  run_check "${AGG}"
+  assert_failure 1
+  assert_output --partial 'one or more lint checks failed'
+  run test -e "${BATS_TEST_TMPDIR}/gitleaks-ran"
+  assert_success
+}
+
+@test "gitleaks scans HEAD's committed history" {
+  # --log-opts=HEAD keeps other local branches and stashes out of the scan, so
+  # the local gate and CI's clean checkout grade the same commits.
+  path_shim::add gitleaks "#!/usr/bin/env bash
+printf '%s\n' \"\$@\" > '${BATS_TEST_TMPDIR}/gitleaks-args'
+exit 0"
+  run_check "${AGG}"
+  assert_success
+  run cat "${BATS_TEST_TMPDIR}/gitleaks-args"
+  assert_success
+  assert_line 'git'
+  assert_line '--log-opts=HEAD'
+  assert_line '--redact'
+}
+
+@test "a shallow clone fails the gitleaks step instead of scanning a partial history" {
+  # A shallow checkout hands gitleaks only the commits it has, so a leak in
+  # older history would pass unseen.
+  printf 'true\n' > "${BATS_TEST_TMPDIR}/is-shallow"
+  path_shim::add gitleaks "#!/usr/bin/env bash
+touch '${BATS_TEST_TMPDIR}/gitleaks-ran'
+exit 0"
+  run_check "${AGG}"
+  assert_failure 1
+  assert_output --partial 'shallow'
+  run test -e "${BATS_TEST_TMPDIR}/gitleaks-ran"
+  assert_failure
 }
 
 @test "builds the docs site as its last step" {

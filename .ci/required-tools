@@ -41,6 +41,8 @@ gawk
 gh
 # every repo-tooling script derives REPO_DIR via `git rev-parse`
 git
+# invoked directly by .ci/run-lint-checks
+gitleaks
 # asserted by the .ci/check-* workflow lints
 jq
 # the task runner the .justfile and README document
