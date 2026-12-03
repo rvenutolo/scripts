@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+
+# @description Git pre-commit hook. Scans the staged changes for secrets with the
+#              flake devShell's gitleaks and rejects the commit when it finds one, or
+#              when the scan cannot run. Bypass with `git commit --no-verify`.
+# @noargs
+# @exitcode 0 nothing staged leaks a secret
+# @exitcode 1 gitleaks found a secret in the staged changes, or the scan failed
+
+set -Eeuo pipefail
+# Without this, errexit is off inside every $(...) subshell, so a helper called
+# as `n="$(scan ...)"` runs past a failed command and this gate exits 0.
+shopt -s inherit_errexit
+IFS=$'\n\t'
+
+# shellcheck disable=SC1091 # .functions.bash is sourced from SCRIPTS_DIR at runtime
+source "${SCRIPTS_DIR}/.functions.bash"
+log::enable_err_trap
+# `git commit -a`, a pathspec commit, and `--include` build the commit in a temporary
+# index that git names in GIT_INDEX_FILE, relative to this directory (the top of the work
+# tree). Without it the scan reads the real index, which lacks those changes. Kept here,
+# made absolute, before the env clear below drops it.
+index_file="${GIT_INDEX_FILE:-}"
+if strings::is_not_empty "${index_file}" && [[ "${index_file}" != /* ]]; then
+  index_file="${PWD}/${index_file}"
+fi
+readonly index_file
+# A commit from a linked worktree exports an absolute GIT_DIR into this hook; clear it so
+# git resolves the work tree being committed from the current directory alone.
+git::clear_local_env
+if strings::is_not_empty "${index_file}"; then
+  export GIT_INDEX_FILE="${index_file}"
+  # .ci/in-devshell drops every variable not on its allowlist; this adds one for this call.
+  export IN_DEVSHELL_KEEP="${IN_DEVSHELL_KEEP:+${IN_DEVSHELL_KEEP} }GIT_INDEX_FILE"
+fi
+args::handle_help_flag "$@"
+args::check_no_args "$@"
+
+# .ci/in-devshell comes from the repo this hook belongs to, found from its own path, so a
+# commit in a worktree runs that worktree's devShell.
+SELF_PATH="$(readlink --canonicalize -- "${BASH_SOURCE[0]}")"
+readonly SELF_PATH
+readonly SELF_REPO="${SELF_PATH%/*/*}"
+TOPLEVEL="$(git rev-parse --show-toplevel)"
+readonly TOPLEVEL
+
+log::log 'pre-commit: scanning staged changes with gitleaks'
+if ! "${SELF_REPO}/.ci/in-devshell" gitleaks git --pre-commit --staged --redact --no-banner "${TOPLEVEL}"; then
+  log::die 'gitleaks found a secret in the staged changes, or could not run; commit aborted. Bypass with --no-verify.'
+fi

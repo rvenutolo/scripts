@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 
 # @description Point this clone's core.hooksPath at the tracked .githooks
-#              directory so the repo's commit-msg and pre-push hooks actually
-#              fire. Activation is otherwise a manual, per-clone `git config`
-#              step, and repo-local config cannot be committed — so it silently
-#              never happens and both tracked hooks sit inert.
+#              directory so the repo's tracked hooks actually fire.
+#              Activation is otherwise a manual, per-clone `git config` step,
+#              and repo-local config cannot be committed — so it silently never
+#              happens and the tracked hooks sit inert.
 #              This script exists so the flake devShell can do it instead:
 #              `direnv allow` / `nix develop` is the one onboarding step a
 #              contributor cannot skip. Idempotent and completely silent once

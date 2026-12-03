@@ -64,6 +64,7 @@ Tracked hooks live under `.githooks/`. They activate automatically: the flake de
 | Hook         | When         | What it does                                                                                                                                                                                                                   |
 | ------------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `commit-msg` | `git commit` | Runs `commitlint` against the staged commit message (Conventional Commits). Fails the commit if `commitlint` is not on `PATH`. Deliberately outside the hermetic boundary — one tool is not worth a nix evaluation per commit. |
+| `pre-commit` | `git commit` | Runs `./.ci/in-devshell gitleaks git --pre-commit --staged` — scans the staged changes for secrets; aborts the commit on a finding or when the scan cannot run.                                                                |
 | `pre-push`   | `git push`   | Runs `./.ci/in-devshell ./run-all-checks` — the full local gate, including the BATS suite; aborts the push on failure.                                                                                                         |
 
 Bypass any hook with `--no-verify` on the corresponding git command.
