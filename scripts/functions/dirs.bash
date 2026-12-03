@@ -72,3 +72,14 @@ function dirs::root_create() {
     fi
   done
 }
+
+# @description Create a private (mode 700) temporary directory and set the named variable in the caller's scope to
+# its path. Like files::create_temp, it is not cleaned up on exit; the OS manages the temp directory.
+# @arg $1 variable name to receive the temp directory path (nameref)
+function dirs::create_temp() {
+  args::check_exactly_1_arg "$@"
+  local -r var_name="$1"
+  namerefs::assert_available "${var_name}" '__dirs_create_temp_ref'
+  local -n __dirs_create_temp_ref="${var_name}"
+  __dirs_create_temp_ref="$(mktemp --directory)"
+}

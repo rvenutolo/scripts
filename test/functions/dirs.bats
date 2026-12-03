@@ -308,3 +308,45 @@ setup_personal_project() {
   assert_failure
   assert_output --partial 'Expected exactly 1 argument'
 }
+
+# ---------- dirs::create_temp ----------
+
+@test "create_temp: sets named variable to an existing empty directory" {
+  local temp_dir
+  dirs::create_temp temp_dir
+  assert [ -d "${temp_dir}" ]
+  run find "${temp_dir}" -mindepth 1
+  assert_output ''
+}
+
+@test "create_temp: directory is private to the owner (mode 700)" {
+  local temp_dir
+  dirs::create_temp temp_dir
+  run stat --format='%a' "${temp_dir}"
+  assert_output '700'
+}
+
+@test "create_temp: two sequential calls produce distinct paths" {
+  local dir_a dir_b
+  dirs::create_temp dir_a
+  dirs::create_temp dir_b
+  assert [ "${dir_a}" != "${dir_b}" ]
+}
+
+@test "create_temp: dies with no args" {
+  run dirs::create_temp
+  assert_failure
+  assert_output --partial 'Expected exactly 1 argument'
+}
+
+@test "create_temp: dies with 2 args" {
+  run dirs::create_temp 'a' 'b'
+  assert_failure
+  assert_output --partial 'Expected exactly 1 argument'
+}
+
+@test "create_temp: the reserved out-variable nameref name is refused" {
+  run --separate-stderr dirs::create_temp '__dirs_create_temp_ref'
+  assert_failure 1
+  assert_stderr --partial "out-parameter may not be named '__dirs_create_temp_ref'"
+}
