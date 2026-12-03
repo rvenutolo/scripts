@@ -51,6 +51,8 @@ readonly GOVERNANCE_RUNNER="${GOVERNANCE_RUNNER_OVERRIDE:-${REPO_DIR}/.ci/run-go
 #   an enforcer.
 # - report-coverage-drop: files or comments on a GitHub issue when a Codecov
 #   project status fails on main; a CI utility that files issues, not an enforcer.
+# - report-scheduled-failure: files or comments on a GitHub issue when a scheduled
+#   workflow fails; a CI utility that files issues, not an enforcer.
 # - run-governance-checks / run-lint-checks: aggregate runners, not enforcers.
 readonly EXEMPT=(
   activate-githooks
@@ -62,6 +64,7 @@ readonly EXEMPT=(
   in-devshell
   plan-test-shards
   report-coverage-drop
+  report-scheduled-failure
   run-governance-checks
   run-lint-checks
 )

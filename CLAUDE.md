@@ -331,7 +331,8 @@ A failing `codecov/project*` status on `main` opens a `coverage-drop` issue for 
 `run-all-checks` is verify-only and aggregates failures across `./check-scripts`, `nix flake check`,
 `.ci/run-governance-checks`, `.ci/run-lint-checks` (ending with the docs build), and `./run-tests`. `nix flake check`
 evaluates the git tree, so **`git add` new files before trusting a green run**. The `.githooks/pre-push` hook runs the
-same gate (several minutes; bypass with `git push --no-verify`). Hooks activate automatically on devShell entry.
+same gate (several minutes; bypass with `git push --no-verify`), and `.githooks/pre-commit` scans staged changes with
+gitleaks (bypass with `git commit --no-verify`). Hooks activate automatically on devShell entry.
 
 ## Merging PRs
 

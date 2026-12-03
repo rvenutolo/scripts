@@ -68,6 +68,7 @@ readonly EXEMPT=(
   'pages.yml:build'                                       # determinate-nix-action needs root to write /nix
   'protect-main-drift-check.yml:protect-main-drift-check' # determinate-nix-action needs root to write /nix
   'pr-title-lint.yml:lint-pr-title'                       # determinate-nix-action needs root to write /nix
+  'secret-scan.yml:gitleaks'                              # determinate-nix-action needs root to write /nix
   'zizmor.yml:zizmor'                                     # determinate-nix-action needs root to write /nix
 )
 
