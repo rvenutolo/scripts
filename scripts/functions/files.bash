@@ -507,6 +507,19 @@ function files::root_write_quiet() {
   printf '%s\n' "${content}" | sudo tee "${file}" > '/dev/null'
 }
 
+# @description Print a file's contents, through sudo only when the current user cannot read it.
+# @arg $1 file path
+# @stdout the file's contents
+function files::root_cat() {
+  args::check_exactly_1_arg "$@"
+  local -r file="$1"
+  if files::is_readable "${file}"; then
+    cat "${file}"
+  else
+    sudo cat "${file}"
+  fi
+}
+
 # @description Write content to a root-owned file without prompting; skips if content is identical.
 # Like files::root_write but overwrites changed content without a diff or confirmation, for non-interactive callers.
 # @arg $1 file path
@@ -515,7 +528,7 @@ function files::root_write_no_prompt() {
   args::check_exactly_2_args "$@"
   local -r file="$1"
   local -r content="$2"
-  if files::exists "${file}" && [[ "$(sudo cat "${file}")" == "${content}" ]]; then
+  if files::exists "${file}" && [[ "$(files::root_cat "${file}")" == "${content}" ]]; then
     return 0
   fi
   log::log "Writing ${file}"

@@ -1222,6 +1222,63 @@ setup_files_root_helpers() {
   assert_output --partial 'Expected exactly 2 arguments'
 }
 
+@test "root_cat: readable file is read without sudo" {
+  setup_files_root_helpers
+  cli_shim::record_with_output 'sudo' 'from-sudo' 1
+  local target="${BATS_TEST_TMPDIR}/readable"
+  printf 'plain\n' > "${target}"
+  run files::root_cat "${target}"
+  assert_success
+  assert_output 'plain'
+  run cli_shim::call_count 'sudo'
+  assert_output '0'
+}
+
+@test "root_cat: unreadable file is read through sudo" {
+  setup_files_root_helpers
+  cli_shim::record_with_output 'sudo' 'from-sudo'
+  local target="${BATS_TEST_TMPDIR}/unreadable"
+  printf 'secret\n' > "${target}"
+  chmod 000 "${target}"
+  run files::root_cat "${target}"
+  assert_success
+  assert_output 'from-sudo'
+  run cli_shim::calls 'sudo'
+  assert_output "cat ${target}"
+}
+
+@test "root_cat: missing file fails" {
+  setup_files_root_helpers
+  cli_shim::install_passthrough_sudo
+  run files::root_cat "${BATS_TEST_TMPDIR}/missing"
+  assert_failure 1
+}
+
+@test "root_cat: dies with no args" {
+  setup_files_root_helpers
+  run files::root_cat < /dev/null
+  assert_failure
+  assert_output --partial 'Expected exactly 1 argument'
+}
+
+@test "root_cat: dies with 2 args" {
+  setup_files_root_helpers
+  run files::root_cat 'a0' 'a1' < /dev/null
+  assert_failure
+  assert_output --partial 'Expected exactly 1 argument'
+}
+
+@test "root_write_no_prompt: identical readable file needs no sudo" {
+  setup_files_root_helpers
+  cli_shim::record_with_output 'sudo' '' 1
+  local target="${BATS_TEST_TMPDIR}/out"
+  printf 'hello\n' > "${target}"
+  run files::root_write_no_prompt "${target}" 'hello' < /dev/null
+  assert_success
+  run cli_shim::call_count 'sudo'
+  assert_output '0'
+}
+
 @test "root_write_no_prompt: writes new file and creates parent dir" {
   setup_files_root_helpers
   local target="${BATS_TEST_TMPDIR}/sub/out"
