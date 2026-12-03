@@ -1951,3 +1951,192 @@ setup_files_root_helpers() {
   files::create_temp _files_create_temp_var
   assert [ -f "${_files_create_temp_var}" ]
 }
+
+# ---------- root reads without sudo ----------
+
+@test "root_exists: readable file -> true without sudo" {
+  setup_files_root_helpers
+  cli_shim::record_with_output 'sudo' '' 1
+  local target="${BATS_TEST_TMPDIR}/f"
+  : > "${target}"
+  run files::root_exists "${target}"
+  assert_success
+  run cli_shim::call_count 'sudo'
+  assert_output '0'
+}
+
+@test "root_exists: file not visible to the user -> asks sudo" {
+  setup_files_root_helpers
+  cli_shim::record_with_output 'sudo' ''
+  local target="${BATS_TEST_TMPDIR}/hidden"
+  run files::root_exists "${target}"
+  assert_success
+  run cli_shim::calls 'sudo'
+  assert_output "test -f ${target}"
+}
+
+@test "root_exists: missing file -> false" {
+  setup_files_root_helpers
+  cli_shim::install_passthrough_sudo
+  run files::root_exists "${BATS_TEST_TMPDIR}/missing"
+  assert_failure 1
+}
+
+@test "root_exists: dies with no args" {
+  setup_files_root_helpers
+  run files::root_exists < /dev/null
+  assert_failure
+  assert_output --partial 'Expected exactly 1 argument'
+}
+
+@test "root_exists: dies with 2 args" {
+  setup_files_root_helpers
+  run files::root_exists 'a0' 'a1' < /dev/null
+  assert_failure
+  assert_output --partial 'Expected exactly 1 argument'
+}
+
+@test "root_identical: readable identical files -> true without sudo" {
+  setup_files_root_helpers
+  cli_shim::record_with_output 'sudo' '' 1
+  printf 'same\n' > "${BATS_TEST_TMPDIR}/a"
+  printf 'same\n' > "${BATS_TEST_TMPDIR}/b"
+  run files::root_identical "${BATS_TEST_TMPDIR}/a" "${BATS_TEST_TMPDIR}/b"
+  assert_success
+  run cli_shim::call_count 'sudo'
+  assert_output '0'
+}
+
+@test "root_identical: readable files differing only in a trailing newline -> false" {
+  setup_files_root_helpers
+  cli_shim::record_with_output 'sudo' '' 1
+  printf 'same\n' > "${BATS_TEST_TMPDIR}/a"
+  printf 'same' > "${BATS_TEST_TMPDIR}/b"
+  run files::root_identical "${BATS_TEST_TMPDIR}/a" "${BATS_TEST_TMPDIR}/b"
+  assert_failure 1
+  run cli_shim::call_count 'sudo'
+  assert_output '0'
+}
+
+@test "root_identical: unreadable file -> compares through sudo" {
+  setup_files_root_helpers
+  cli_shim::record_with_output 'sudo' ''
+  printf 'same\n' > "${BATS_TEST_TMPDIR}/a"
+  printf 'same\n' > "${BATS_TEST_TMPDIR}/b"
+  chmod 000 "${BATS_TEST_TMPDIR}/b"
+  run files::root_identical "${BATS_TEST_TMPDIR}/a" "${BATS_TEST_TMPDIR}/b"
+  assert_success
+  run cli_shim::calls 'sudo'
+  assert_output "cmp --silent ${BATS_TEST_TMPDIR}/a ${BATS_TEST_TMPDIR}/b"
+}
+
+@test "root_identical: dies with 1 arg" {
+  setup_files_root_helpers
+  run files::root_identical 'a0' < /dev/null
+  assert_failure
+  assert_output --partial 'Expected exactly 2 arguments'
+}
+
+@test "root_identical: dies with 3 args" {
+  setup_files_root_helpers
+  run files::root_identical 'a0' 'a1' 'a2' < /dev/null
+  assert_failure
+  assert_output --partial 'Expected exactly 2 arguments'
+}
+
+@test "root_write: identical readable file needs no sudo" {
+  setup_files_root_helpers
+  cli_shim::record_with_output 'sudo' '' 1
+  local target="${BATS_TEST_TMPDIR}/out"
+  printf 'hello\n' > "${target}"
+  run files::root_write "${target}" 'hello' < /dev/null
+  assert_success
+  run cli_shim::call_count 'sudo'
+  assert_output '0'
+}
+
+@test "root_write_quiet: identical readable file needs no sudo" {
+  setup_files_root_helpers
+  cli_shim::record_with_output 'sudo' '' 1
+  local target="${BATS_TEST_TMPDIR}/out"
+  printf 'hello\n' > "${target}"
+  run files::root_write_quiet "${target}" 'hello' < /dev/null
+  assert_success
+  run cli_shim::call_count 'sudo'
+  assert_output '0'
+}
+
+@test "root_copy: identical readable dest needs no sudo" {
+  setup_files_root_helpers
+  cli_shim::record_with_output 'sudo' '' 1
+  printf 'same\n' > "${BATS_TEST_TMPDIR}/src"
+  printf 'same\n' > "${BATS_TEST_TMPDIR}/dest"
+  run files::root_copy "${BATS_TEST_TMPDIR}/src" "${BATS_TEST_TMPDIR}/dest" < /dev/null
+  assert_success
+  run cli_shim::call_count 'sudo'
+  assert_output '0'
+}
+
+@test "root_copy_quiet: identical readable dest needs no sudo" {
+  setup_files_root_helpers
+  cli_shim::record_with_output 'sudo' '' 1
+  printf 'same\n' > "${BATS_TEST_TMPDIR}/src"
+  printf 'same\n' > "${BATS_TEST_TMPDIR}/dest"
+  run files::root_copy_quiet "${BATS_TEST_TMPDIR}/src" "${BATS_TEST_TMPDIR}/dest" < /dev/null
+  assert_success
+  run cli_shim::call_count 'sudo'
+  assert_output '0'
+}
+
+@test "root_move: identical readable dest uses sudo only to remove src" {
+  setup_files_root_helpers
+  cli_shim::record 'sudo'
+  printf 'same\n' > "${BATS_TEST_TMPDIR}/src"
+  printf 'same\n' > "${BATS_TEST_TMPDIR}/dest"
+  run files::root_move "${BATS_TEST_TMPDIR}/src" "${BATS_TEST_TMPDIR}/dest" < /dev/null
+  assert_success
+  run cli_shim::calls 'sudo'
+  assert_output "rm --force -- ${BATS_TEST_TMPDIR}/src"
+}
+
+@test "root_move_quiet: identical readable dest uses sudo only to remove src" {
+  setup_files_root_helpers
+  cli_shim::record 'sudo'
+  printf 'same\n' > "${BATS_TEST_TMPDIR}/src"
+  printf 'same\n' > "${BATS_TEST_TMPDIR}/dest"
+  run files::root_move_quiet "${BATS_TEST_TMPDIR}/src" "${BATS_TEST_TMPDIR}/dest" < /dev/null
+  assert_success
+  run cli_shim::calls 'sudo'
+  assert_output "rm --force -- ${BATS_TEST_TMPDIR}/src"
+}
+
+@test "root_transform: unchanged readable file needs no sudo" {
+  setup_files_root_helpers
+  cli_shim::record_with_output 'sudo' '' 1
+  local target="${BATS_TEST_TMPDIR}/cfg"
+  printf 'unchanged\n' > "${target}"
+  run files::root_transform "${target}" cat < /dev/null
+  assert_success
+  run cli_shim::call_count 'sudo'
+  assert_output '0'
+}
+
+@test "root_identical: unreadable first file -> compares through sudo" {
+  setup_files_root_helpers
+  cli_shim::record_with_output 'sudo' ''
+  printf 'same\n' > "${BATS_TEST_TMPDIR}/a"
+  printf 'same\n' > "${BATS_TEST_TMPDIR}/b"
+  chmod 000 "${BATS_TEST_TMPDIR}/a"
+  run files::root_identical "${BATS_TEST_TMPDIR}/a" "${BATS_TEST_TMPDIR}/b"
+  assert_success
+  run cli_shim::calls 'sudo'
+  assert_output "cmp --silent ${BATS_TEST_TMPDIR}/a ${BATS_TEST_TMPDIR}/b"
+}
+
+@test "root_identical: missing file -> exit 2" {
+  setup_files_root_helpers
+  cli_shim::install_passthrough_sudo
+  printf 'same\n' > "${BATS_TEST_TMPDIR}/a"
+  run files::root_identical "${BATS_TEST_TMPDIR}/a" "${BATS_TEST_TMPDIR}/missing"
+  assert_failure 2
+}
