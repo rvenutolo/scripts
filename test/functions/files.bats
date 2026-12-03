@@ -1222,6 +1222,48 @@ setup_files_root_helpers() {
   assert_output --partial 'Expected exactly 2 arguments'
 }
 
+@test "root_write_no_prompt: writes new file and creates parent dir" {
+  setup_files_root_helpers
+  local target="${BATS_TEST_TMPDIR}/sub/out"
+  run files::root_write_no_prompt "${target}" 'hello' < /dev/null
+  assert_success
+  [[ "$(< "${target}")" == 'hello' ]]
+  assert_output --partial "Wrote ${target}"
+}
+
+@test "root_write_no_prompt: identical content with trailing newline -> no write" {
+  setup_files_root_helpers
+  local target="${BATS_TEST_TMPDIR}/out"
+  printf 'hello\n' > "${target}"
+  run files::root_write_no_prompt "${target}" 'hello' < /dev/null
+  assert_success
+  refute_output --partial 'Writing'
+}
+
+@test "root_write_no_prompt: different content overwrites without prompting" {
+  setup_files_root_helpers
+  local target="${BATS_TEST_TMPDIR}/out"
+  printf 'old\n' > "${target}"
+  run files::root_write_no_prompt "${target}" 'new' < /dev/null
+  assert_success
+  [[ "$(< "${target}")" == 'new' ]]
+  refute_output --partial 'Overwrite?'
+}
+
+@test "root_write_no_prompt: dies with 1 arg" {
+  setup_files_root_helpers
+  run files::root_write_no_prompt 'a0' < /dev/null
+  assert_failure
+  assert_output --partial 'Expected exactly 2 arguments'
+}
+
+@test "root_write_no_prompt: dies with 3 args" {
+  setup_files_root_helpers
+  run files::root_write_no_prompt 'a0' 'a1' 'a2' < /dev/null
+  assert_failure
+  assert_output --partial 'Expected exactly 2 arguments'
+}
+
 @test "root_append_to: appends to file via sudo passthrough" {
   setup_files_root_helpers
   local target="${BATS_TEST_TMPDIR}/log"
