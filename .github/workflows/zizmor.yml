@@ -17,6 +17,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+      issues: write
       security-events: write
     steps:
       - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
@@ -44,3 +45,12 @@ jobs:
         with:
           sarif_file: ${{ runner.temp }}/zizmor.sarif
           category: zizmor
+      # Push and PR failures show on the commit and the PR; a scheduled one shows nowhere.
+      - name: Report the failure
+        if: failure() && github.event_name == 'schedule'
+        env:
+          WORKFLOW_NAME: ${{ github.workflow }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: ./.ci/in-devshell ./.ci/report-scheduled-failure "${WORKFLOW_NAME}" "${RUN_URL}"

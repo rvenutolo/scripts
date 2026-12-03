@@ -21,6 +21,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      issues: write
     steps:
       - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
@@ -53,3 +54,12 @@ jobs:
             gh api "repos/${GH_REPO}/rulesets/${rs_id}" > "${live}"
             ./.ci/diff-ruleset "${live}" .github/rulesets/protect-main.json
           '
+      # A push failure shows on the commit; a scheduled one shows nowhere.
+      - name: Report the failure
+        if: failure() && github.event_name == 'schedule'
+        env:
+          WORKFLOW_NAME: ${{ github.workflow }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: ./.ci/in-devshell ./.ci/report-scheduled-failure "${WORKFLOW_NAME}" "${RUN_URL}"

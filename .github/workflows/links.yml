@@ -18,11 +18,11 @@ jobs:
       - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
           egress-policy: block
-          disable-sudo-and-containers: true
           # lychee crawls every external URL in the repo's markdown, so this
-          # list must cover those hosts plus anything they redirect to.
+          # list must cover those hosts plus anything they redirect to. The Nix
+          # hosts serve the devShell the failure report runs in.
           allowed-endpoints: >-
-            api.github.com:443 app.codecov.io:443 codecov.io:443 codeload.github.com:443 direnv.net:443 github.com:443 img.shields.io:443 nixos.org:443 objects.githubusercontent.com:443 release-assets.githubusercontent.com:443 rvenutolo.github.io:443 www.conventionalcommits.org:443
+            api.github.com:443 app.codecov.io:443 cache.nixos.org:443 channels.nixos.org:443 codecov.io:443 codeload.github.com:443 direnv.net:443 github.com:443 hosted-compute-*.githubapp.com:443 img.shields.io:443 install.determinate.systems:443 nix-installer20230104193028379800000001.s3.dualstack.us-east-2.amazonaws.com:443 nixos.org:443 objects.githubusercontent.com:443 raw.githubusercontent.com:443 release-assets.githubusercontent.com:443 releases.nixos.org:443 rvenutolo.github.io:443 tarballs.nixos.org:443 www.conventionalcommits.org:443
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -30,3 +30,15 @@ jobs:
         with:
           args: --config .lycheerc --no-progress --verbose './**/*.md'
           fail: true
+      # The devShell is set up only to report a scheduled failure; other runs skip it.
+      - if: failure() && github.event_name == 'schedule'
+        # `$/` waits on actionlint support; this job runs its own commit, so `./` is the same tree.
+        uses: ./.github/actions/setup # zizmor: ignore[self-repository]
+      - name: Report the failure
+        if: failure() && github.event_name == 'schedule'
+        env:
+          WORKFLOW_NAME: ${{ github.workflow }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: ./.ci/in-devshell ./.ci/report-scheduled-failure "${WORKFLOW_NAME}" "${RUN_URL}"
