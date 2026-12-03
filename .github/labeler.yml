@@ -2,6 +2,7 @@ ci:
   - changed-files:
       - any-glob-to-any-file:
           - .github/**
+          - .githooks/**
 docs:
   - changed-files:
       - any-glob-to-any-file:
