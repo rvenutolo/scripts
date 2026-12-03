@@ -23,6 +23,9 @@
 # now scripts/non-interactive/, alongside scripts/interactive/. from_name renames
 # the label in place; dropping it instead would delete it, and the sync runs with
 # skip-delete: false, so it would come off every issue and PR already carrying it.
+- name: scheduled-failure
+  color: b60205
+  description: A scheduled workflow failed
 - name: scripts
   from_name: main
   color: 1d76db

@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+
+# @description Turn one failed scheduled workflow run into a GitHub issue. With no
+#              open `scheduled-failure` issue titled `Scheduled run failed:
+#              <workflow_name>`, opens one; with one open, comments on it, unless
+#              the issue body or a comment already carries this run's marker. The
+#              repo comes from GH_REPO, which must be set.
+# @arg $1 workflow_name the failed workflow's name
+# @arg $2 run_url the failed run's URL, quoted in the report
+# @stderr Progress messages.
+# @exitcode 0 the failure was reported or already reported.
+# @exitcode 1 wrong argument count or GH_REPO unset; a failed gh call exits with gh's own status.
+# @exitcode 5 gh returned JSON that jq cannot parse.
+
+set -Eeuo pipefail
+# Without this, errexit is off inside every $(...) subshell, so a helper called
+# as `n="$(scan ...)"` runs past a failed command and this gate exits 0.
+shopt -s inherit_errexit
+IFS=$'\n\t'
+
+# shellcheck disable=SC1091 # .functions.bash is sourced from SCRIPTS_DIR at runtime
+source "${SCRIPTS_DIR}/.functions.bash"
+log::enable_err_trap
+args::handle_help_flag "$@"
+args::check_exactly_2_args "$@"
+commands::assert_executable_exists 'gh'
+commands::assert_executable_exists 'jq'
+
+readonly WORKFLOW_NAME="$1"
+readonly RUN_URL="$2"
+readonly REPO="${GH_REPO}"
+readonly LABEL='scheduled-failure'
+
+# @description Print the issue or comment body for one failed run.
+# @arg $1 workflow_name the failed workflow's name
+# @arg $2 run_url the failed run's URL
+# @stdout The Markdown body, ending with the per-run marker line.
+function report_body() {
+  args::check_exactly_2_args "$@"
+  local -r workflow_name="$1"
+  local -r run_url="$2"
+  # shellcheck disable=SC2016 # the backticks are Markdown code spans, not command substitution
+  printf 'The scheduled workflow `%s` failed.\n\n' "${workflow_name}"
+  printf -- '- Run: %s\n\n' "${run_url}"
+  printf '<!-- scheduled-failure run=%s -->\n' "${run_url}"
+}
+
+# The positionals are bound to readonly constants at top level, after the arity
+# guard; main reads those rather than its own arguments.
+function main() {
+  local -r title="Scheduled run failed: ${WORKFLOW_NAME}"
+  local body
+  body="$(report_body "${WORKFLOW_NAME}" "${RUN_URL}")"
+
+  local issues
+  issues="$(gh issue list --repo "${REPO}" --state open --label "${LABEL}" --json number,title --limit 100)"
+  local number
+  number="$(jq --raw-output --arg title "${title}" \
+    '[.[] | select(.title == $title) | .number] | first // empty' <<< "${issues}")"
+
+  if strings::is_empty "${number}"; then
+    log::log "opening '${title}' on ${REPO}"
+    gh issue create --repo "${REPO}" --title "${title}" --label "${LABEL}" --body "${body}"
+    exit 0
+  fi
+
+  local -r marker="<!-- scheduled-failure run=${RUN_URL} -->"
+  local thread
+  thread="$(gh issue view "${number}" --repo "${REPO}" --json body,comments)"
+  local reported
+  reported="$(jq --raw-output --arg marker "${marker}" \
+    '[(.body // ""), (.comments[].body // "")] | any(contains($marker))' <<< "${thread}")"
+  if [[ "${reported}" == 'true' ]]; then
+    log::log "issue #${number} already reports ${RUN_URL}"
+    exit 0
+  fi
+
+  log::log "commenting on issue #${number} ('${title}') on ${REPO}"
+  gh issue comment "${number}" --repo "${REPO}" --body "${body}"
+}
+
+main "$@"
