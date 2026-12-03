@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+
+# @description Install Claude Desktop from Anthropic's apt repo on non-server Ubuntu/Debian hosts, pinning the
+# repo signing key by fingerprint. Once installed, the package maintains the signing key itself.
+# @noargs
+# @exitcode 1 The downloaded signing key does not have exactly the pinned fingerprint.
+# @exitcode 2 gpg cannot parse the downloaded signing key.
+
+set -Eeuo pipefail
+IFS=$'\n\t'
+
+# shellcheck disable=SC1091 # .functions.bash is sourced from SCRIPTS_DIR at runtime
+source "${SCRIPTS_DIR}/.functions.bash"
+log::enable_err_trap
+args::handle_help_flag "$@"
+args::check_no_args "$@"
+
+readonly PACKAGE='claude-desktop'
+readonly KEY_URL='https://downloads.claude.ai/claude-desktop/key.asc'
+readonly KEY_FINGERPRINT='31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE' # gitleaks:allow (public PGP fingerprint)
+readonly KEYRING_FILE='/usr/share/keyrings/claude-desktop-archive-keyring.asc'
+readonly LIST_FILE='/etc/apt/sources.list.d/claude-desktop.list'
+readonly LIST_LINE="deb [arch=amd64,arm64 signed-by=${KEYRING_FILE}] https://downloads.claude.ai/claude-desktop/apt/stable stable main"
+
+# @description Die unless the key file holds exactly one key, with the pinned fingerprint.
+# @arg $1 key_file path to the armored public key
+# @exitcode 1 The key file's fingerprints are not exactly the pinned one.
+# @exitcode 2 gpg cannot parse the key file.
+function verify_key_fingerprint() {
+  args::check_exactly_1_arg "$@"
+  local -r key_file="$1"
+  # Joins the fingerprint list with spaces in the error message.
+  local IFS=' '
+  local colons_file
+  files::create_temp colons_file
+  readonly colons_file
+  gpg --show-keys --with-colons "${key_file}" > "${colons_file}"
+  local fingerprints=()
+  local fields
+  while IFS=':' read -r -a fields; do
+    if [[ "${fields[0]}" == 'fpr' ]]; then
+      fingerprints+=("${fields[9]}")
+    fi
+  done < "${colons_file}"
+  if [[ "${#fingerprints[@]}" -ne 1 || "${fingerprints[0]}" != "${KEY_FINGERPRINT}" ]]; then
+    log::die "Expected only fingerprint ${KEY_FINGERPRINT} in ${KEY_URL}, got: ${fingerprints[*]:-none}"
+  fi
+}
+
+function main() {
+  if hosts::is_server; then
+    exit 0
+  fi
+  if ! os::is_ubuntu && ! os::is_debian; then
+    log::log 'Claude Desktop supports only Ubuntu and Debian. Skipping'
+    exit 0
+  fi
+  if packages::dpkg_package_installed "${PACKAGE}"; then
+    exit 0
+  fi
+  if ! prompt::yn 'Install Claude Desktop?'; then
+    exit 0
+  fi
+
+  local key_file
+  files::create_temp key_file
+  readonly key_file
+  downloads::download_and_cat "${KEY_URL}" > "${key_file}"
+  verify_key_fingerprint "${key_file}"
+
+  log::log 'Adding Claude Desktop signing key'
+  files::root_write "${KEYRING_FILE}" "$(cat "${key_file}")"
+  log::log 'Added Claude Desktop signing key'
+
+  log::log 'Adding Claude Desktop source list file'
+  files::root_write "${LIST_FILE}" "${LIST_LINE}"
+  log::log 'Added Claude Desktop source list file'
+
+  log::log 'Installing Claude Desktop'
+  sudo apt update
+  sudo apt install --install-recommends --yes "${PACKAGE}"
+  log::log 'Installed Claude Desktop'
+}
+
+main "$@"

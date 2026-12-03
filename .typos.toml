@@ -16,6 +16,8 @@ gir = "gir"
 ba = "ba"
 # BRE = POSIX Basic Regular Expression (sed); not a typo of "BE"/"BRIE".
 bre = "bre"
+# fpr = gpg `--with-colons` fingerprint record type; not a typo.
+fpr = "fpr"
 # eror = intentional invalid value used in check-upload-artifact-strict.bats to
 # verify the checker rejects unknown if-no-files-found values; not a typo.
 eror = "eror"
