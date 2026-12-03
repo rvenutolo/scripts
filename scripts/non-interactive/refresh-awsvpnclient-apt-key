@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+
+# @description Refresh the AWS VPN Client apt signing key and source list on Ubuntu work hosts, without prompting.
+# AWS replaces the signing key yearly, and a stale key makes `apt update` reject the repo. Does nothing on other hosts.
+# @noargs
+# @exitcode 1 The key download failed, or the downloaded file holds no public key; nothing is written.
+
+set -Eeuo pipefail
+IFS=$'\n\t'
+
+# shellcheck disable=SC1091 # .functions.bash is sourced from SCRIPTS_DIR at runtime
+source "${SCRIPTS_DIR}/.functions.bash"
+log::enable_err_trap
+args::handle_help_flag "$@"
+args::check_no_args "$@"
+
+readonly REPO_URL='https://d20adtppz83p9s.cloudfront.net/GTK/latest/debian-repo'
+readonly KEY_URL="${REPO_URL}/awsvpnclient_public_key.asc"
+readonly KEY_FILE='/etc/apt/trusted.gpg.d/awsvpnclient_public_key.asc'
+readonly LIST_FILE='/etc/apt/sources.list.d/aws-vpn-client.list'
+readonly LIST_LINE="deb [arch=amd64] ${REPO_URL} ubuntu main"
+
+# @description Print the primary key fingerprints in an armored key file, space-separated.
+# @arg $1 key_file path to the armored public key
+# @stdout the fingerprints; empty when the file holds no public key
+function key_fingerprints() {
+  args::check_exactly_1_arg "$@"
+  local -r key_file="$1"
+  # Joins the fingerprint list with spaces.
+  local IFS=' '
+  local colons_file
+  files::create_temp colons_file
+  readonly colons_file
+  # A throwaway home keeps gpg away from the user's keyring and its config.
+  local gpg_home
+  dirs::create_temp gpg_home
+  readonly gpg_home
+  # A file with no key makes gpg exit 2; callers treat the resulting empty output as "no key".
+  gpg --quiet --homedir "${gpg_home}" --show-keys --with-colons "${key_file}" > "${colons_file}" || true
+  local fingerprints=()
+  local previous_record=''
+  local fields
+  while IFS=':' read -r -a fields; do
+    # Subkey fingerprints follow `sub` records; only the primary key's follows `pub`.
+    if [[ "${fields[0]}" == 'fpr' && "${previous_record}" == 'pub' ]]; then
+      fingerprints+=("${fields[9]}")
+    fi
+    previous_record="${fields[0]}"
+  done < "${colons_file}"
+  printf '%s\n' "${fingerprints[*]}"
+}
+
+function main() {
+  if ! hosts::is_work || ! os::is_ubuntu; then
+    exit 0
+  fi
+
+  # Downloaded and parsed before any write, so a failed download or a non-key body leaves the old key in place.
+  local new_key_file
+  new_key_file="$(downloads::download_to_temp_file "${KEY_URL}")"
+  readonly new_key_file
+  local new_fingerprints
+  new_fingerprints="$(key_fingerprints "${new_key_file}")"
+  readonly new_fingerprints
+  if strings::is_empty "${new_fingerprints}"; then
+    log::die "No public key found in ${KEY_URL}"
+  fi
+  local new_key
+  new_key="$(< "${new_key_file}")"
+  readonly new_key
+
+  if files::exists "${KEY_FILE}"; then
+    local old_key
+    old_key="$(files::root_cat "${KEY_FILE}")"
+    readonly old_key
+    if [[ "${old_key}" != "${new_key}" ]]; then
+      local old_key_file
+      files::create_temp old_key_file
+      readonly old_key_file
+      printf '%s\n' "${old_key}" > "${old_key_file}"
+      local old_fingerprints
+      old_fingerprints="$(key_fingerprints "${old_key_file}")"
+      readonly old_fingerprints
+      # A damaged key file is replaced, not a reason to stop: its fingerprint is only logged.
+      log::log "AWS VPN Client apt key changed: ${old_fingerprints:-no valid key} -> ${new_fingerprints}"
+    fi
+  else
+    log::log "Installing AWS VPN Client apt key ${new_fingerprints}"
+  fi
+
+  files::root_write_no_prompt "${KEY_FILE}" "${new_key}"
+  files::root_write_no_prompt "${LIST_FILE}" "${LIST_LINE}"
+}
+
+main "$@"
