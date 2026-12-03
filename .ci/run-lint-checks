@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 
 # @description Run every config/markup lint (actionlint, yamllint, JSON parse,
-#              markdownlint-cli2, typos, editorconfig-checker) in sequence, then
-#              build the docs site via .ci/build-site, aggregating exit codes.
-#              The local equivalent of the former per-tool CI lint jobs; invoked
-#              by `just lint`, the pre-push hook, and the CI `lint` job. Does NOT
+#              markdownlint-cli2, typos, editorconfig-checker) and the gitleaks
+#              secret scan of HEAD's history in sequence, then build the docs
+#              site via .ci/build-site, aggregating exit codes. Invoked by
+#              `just lint`, the pre-push hook, and the CI `lint` job. Does NOT
 #              run shellcheck/shdoc (that is check-scripts) or formatting (that
 #              is treefmt via `nix flake check`).
 #
@@ -14,7 +14,7 @@
 # @noargs
 # @stderr Output from each failing lint, and the docs build's progress lines.
 # @exitcode 0 every lint passed and the docs site built.
-# @exitcode 1 one or more lints failed, or the docs build failed.
+# @exitcode 1 one or more lints failed, the clone is shallow, or the docs build failed.
 
 set -Eeuo pipefail
 # Without this, errexit is off inside every $(...) subshell, so a helper called
@@ -98,6 +98,18 @@ function main() {
   typos || rc=1
   log::log 'running editorconfig-checker'
   editorconfig-checker || rc=1
+  log::log 'running gitleaks'
+  # HEAD only: other local branches and stashes stay out of the scan. A shallow
+  # clone would hide older history from it, so that fails instead.
+  local is_shallow
+  is_shallow="$(git -C "${REPO_DIR}" rev-parse --is-shallow-repository)"
+  readonly is_shallow
+  if [[ "${is_shallow}" == 'true' ]]; then
+    log::warn 'gitleaks needs the full history, but this is a shallow clone'
+    rc=1
+  else
+    gitleaks git --redact --no-banner --log-opts=HEAD "${REPO_DIR}" || rc=1
+  fi
   # Last on purpose. The docs build writes generated markdown into .docs/ and a
   # rendered site into site/; running it after the linters keeps that output out
   # of reach of anything that walks the tree. It is also the only step here that

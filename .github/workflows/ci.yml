@@ -222,10 +222,12 @@ jobs:
           allowed-endpoints: >-
             api.github.com:443 cache.nixos.org:443 channels.nixos.org:443 codeload.github.com:443 github.com:443 hosted-compute-*.githubapp.com:443 install.determinate.systems:443 nix-installer20230104193028379800000001.s3.dualstack.us-east-2.amazonaws.com:443 nixos.org:443 objects.githubusercontent.com:443 raw.githubusercontent.com:443 releases.nixos.org:443 tarballs.nixos.org:443
       # submodules: the suite's last step builds the docs, and .ci/build-docs
-      # runs shdoc out of the .shdoc submodule.
+      # runs shdoc out of the .shdoc submodule. fetch-depth 0: gitleaks scans
+      # HEAD's whole history and fails on a shallow clone.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
+          fetch-depth: 0
           persist-credentials: false
       # `$/` waits on actionlint support; this job runs its own commit, so `./` is the same tree.
       - uses: ./.github/actions/setup # zizmor: ignore[self-repository]

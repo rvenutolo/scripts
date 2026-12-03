@@ -13,9 +13,8 @@ if the documented set, the enforced set, and the real workflow jobs ever drift.
 | `check-scripts` | lint | shellcheck + shdoc-header audit pass |
 | `commitlint` | hygiene | each commit is Conventional Commits |
 | `dependency-review` | security | no vulnerable or denied deps in a PR |
-| `gitleaks` | security | no committed secrets |
 | `governance` | ci-integrity | every `.ci` governance lint passes |
-| `lint` | lint | treefmt / format gate passes |
+| `lint` | lint | config/markup lints, gitleaks secret scan, and docs build pass |
 | `lint-pr-title` | hygiene | PR title is Conventional Commits |
 | `nix-flake-check` | ci-integrity | the flake builds and its checks pass |
 | `zizmor` | security | GitHub Actions static security audit |
