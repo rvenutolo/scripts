@@ -150,11 +150,49 @@ index_link_count() {
   assert_output --partial 'strings::is_empty'
 }
 
-@test "the home page is a copy of README.md" {
+# repo_blob_base — the GitHub prefix (repo_url from .mkdocs.yml) that the home page points repo-relative links at.
+repo_blob_base() {
+  printf '%s/blob/main/' "$(yq '.repo_url' "${REPO_DIR}/.mkdocs.yml")"
+}
+
+@test "the home page rewrites repo-relative links to the GitHub tree" {
+  local base
+  base="$(repo_blob_base)"
   run_check "${CHECK}"
   assert_success
-  run cmp --silent "${DOCS_DIR_OVERRIDE}/index.md" "${REPO_DIR}/README.md"
+  run cat "${DOCS_DIR_OVERRIDE}/index.md"
+  assert_output --partial "](${base}LICENSE)"
+  assert_output --partial "](${base}.justfile)"
+  assert_output --partial "](${base}.ci/in-devshell)"
+  refute_output --partial '](LICENSE)'
+}
+
+@test "the home page differs from README.md only in rewritten links" {
+  local base
+  base="$(repo_blob_base)"
+  run_check "${CHECK}"
   assert_success
+  local -r stripped="${BATS_TEST_TMPDIR}/stripped.md"
+  sed "s#](${base}#](#g" "${DOCS_DIR_OVERRIDE}/index.md" > "${stripped}"
+  run cmp "${stripped}" "${REPO_DIR}/README.md"
+  assert_success
+}
+
+@test "the home page leaves URL and anchor links alone" {
+  run_check "${CHECK}"
+  assert_success
+  run cat "${DOCS_DIR_OVERRIDE}/index.md"
+  assert_output --partial '](https://img.shields.io/badge/License-GPL_3.0-blue.svg)'
+  assert_output --partial '](#git-hooks)'
+}
+
+@test "the home page has no repo-relative link left" {
+  run_check "${CHECK}"
+  assert_success
+  # Every link target must carry a URI scheme or be an in-page anchor.
+  run grep --only-matching --extended-regexp '\]\([^)]*\)' "${DOCS_DIR_OVERRIDE}/index.md"
+  assert_success
+  refute_output --regexp '\]\((([^#/:)][^:)]*)|/[^)]*)\)'
 }
 
 @test "a rebuild wipes pages left over from the previous build" {
@@ -211,6 +249,25 @@ index_link_count() {
   PATH="${bin_dir}" BASH_ENV="${SAFE_BASH_ENV}" run "${CHECK}"
   assert_failure 1
   assert_output --partial 'gawk not found'
+}
+
+# yq reads repo_url for the home page's links; a machine without it must be told
+# so up front, before any output is wiped. bash, git, and gawk are linked so the
+# earlier guards pass and only yq is missing; sed and awk are what the PATH
+# helpers behind commands::executable_exists run.
+@test "dies when yq is not on PATH" {
+  local -r bin_dir="${BATS_TEST_TMPDIR}/noyq"
+  mkdir --parents "${bin_dir}"
+  ln --symbolic "$(command -v bash)" "${bin_dir}/bash"
+  ln --symbolic "$(command -v git)" "${bin_dir}/git"
+  ln --symbolic "$(command -v gawk)" "${bin_dir}/gawk"
+  ln --symbolic "$(command -v awk)" "${bin_dir}/awk"
+  ln --symbolic "$(command -v sed)" "${bin_dir}/sed"
+  cd "${REPO_DIR}" || return 1
+  PATH="${bin_dir}" BASH_ENV="${SAFE_BASH_ENV}" run "${CHECK}"
+  assert_failure 1
+  assert_output --partial 'yq'
+  refute_output --partial 'Generating'
 }
 
 @test "renders a page for each shim under scripts/shims/" {

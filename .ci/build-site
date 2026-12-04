@@ -32,8 +32,9 @@ log::log 'generating the markdown reference'
 "${REPO_DIR}/.ci/build-docs"
 log::log 'building the site with mkdocs --strict'
 # --strict promotes mkdocs' warnings to errors: a page missing from the nav, a
-# dead internal link, a broken in-page anchor, or an unreadable docs_dir is the
-# whole point of the build being gated, and mkdocs exits 0 on every one of them
-# without it. A broken anchor is a warning only because .mkdocs.yml sets
-# validation.anchors; mkdocs reports it at INFO by default.
+# dead internal link, a broken in-page anchor, a relative link to no page, or an
+# unreadable docs_dir is the whole point of the build being gated, and mkdocs
+# exits 0 on every one of them without it. A broken anchor and a relative link
+# to no page are warnings only because .mkdocs.yml sets validation.anchors and
+# validation.unrecognized_links; mkdocs reports them at INFO by default.
 (cd "${REPO_DIR}" && mkdocs build --strict --config-file .mkdocs.yml)
