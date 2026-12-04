@@ -36,8 +36,8 @@ setup() {
 }
 
 # Serve a canned `sdk list java` payload and record every sdk invocation, so tests can assert how
-# many network round-trips a code path would make. The payload mirrors the table SDKMAN prints
-# today: four columns, the vendor name only on a vendor's first row, and the installed/in-use
+# many network round-trips a code path would make. The payload mirrors the table current SDKMAN
+# releases print: four columns, the vendor name only on a vendor's first row, and the installed/in-use
 # state carried by `*` / `>` / `+` glyphs in the Use column rather than a Status column.
 stub_sdk_catalog() {
   # shellcheck disable=SC2329 # invoked indirectly via export -f by sdkman functions under test
@@ -57,7 +57,7 @@ EOF
   export -f sdk
 }
 
-# The six-column table SDKMAN printed before the Dist and Status columns were dropped. Same rows
+# The six-column table older SDKMAN releases print (with Dist and Status columns). Same rows
 # as stub_sdk_catalog, so the parser must yield byte-identical output from either layout.
 stub_sdk_catalog_legacy_columns() {
   # shellcheck disable=SC2329 # invoked indirectly via export -f by sdkman functions under test
@@ -389,8 +389,8 @@ EOF
 }
 
 @test "fetch_jdk_catalog: drops legacy six-column rows marked local only" {
-  # Before the Dist and Status columns were dropped the same state was the literal text
-  # 'local only' in Status, not a glyph. Both spellings must be filtered.
+  # In the six-column layout the state is the literal text 'local only' in Status, not a
+  # glyph. Both spellings must be filtered.
   # shellcheck disable=SC2329 # invoked indirectly via export -f by sdkman functions under test
   function sdk() {
     cat << 'EOF'

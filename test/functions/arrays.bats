@@ -331,8 +331,8 @@ setup() {
 }
 
 @test "diff: caller arrays named first_array and second_array emit no bash warning" {
-  # The circular name reference this used to trigger was a warning on stderr, never a
-  # failure, so the exit status alone would not have caught it.
+  # A circular name reference would warn on stderr, never fail, so the exit status alone
+  # would not catch it.
   # shellcheck disable=SC2034 # read by arrays::diff via nameref
   local -a first_array=(a b c)
   # shellcheck disable=SC2034 # read by arrays::diff via nameref

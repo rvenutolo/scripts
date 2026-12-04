@@ -10,9 +10,9 @@ rules:
   # line and cannot be wrapped: treefmt's yamlfmt collapses a folded (`>-`)
   # scalar back onto a single line, and harden-runner splits the value on
   # spaces only — a literal (`|-`) block is parsed as one giant endpoint, so
-  # every host but the first is silently dropped. The old 200-char cap was
-  # therefore unsatisfiable for those lines, and 400 is still short of the
-  # coverage job's list (Nix substituters plus the codecov upload hosts).
+  # every host but the first is silently dropped. A cap of 200 or 400 would
+  # therefore be unsatisfiable for those lines: the coverage job's list (Nix
+  # substituters plus the codecov upload hosts) is longer than 400.
   line-length:
     max: 600
   truthy:

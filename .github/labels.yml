@@ -19,13 +19,12 @@
 - name: install
   color: 0e8a16
   description: Touches scripts/install/
-# Renamed from `main`, which labelled the pre-reorganisation main/ directory —
-# now scripts/non-interactive/, alongside scripts/interactive/. from_name renames
-# the label in place; dropping it instead would delete it, and the sync runs with
-# skip-delete: false, so it would come off every issue and PR already carrying it.
 - name: scheduled-failure
   color: b60205
   description: A scheduled workflow failed
+# from_name renames the label `main` to `scripts` in place. Dropping from_name would
+# delete `main` instead, and the sync runs with skip-delete: false, so it would come
+# off every issue and PR carrying it.
 - name: scripts
   from_name: main
   color: 1d76db
