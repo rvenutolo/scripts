@@ -59,6 +59,8 @@ readonly SOURCES=(
   '.editorconfig-checker.json::extract_editorconfig_checker::regex_literal_prefix'
   '.ci/test-suites::extract_data_lines::literal_prefix'
   '.ci/test-shard-weights::extract_data_lines::literal_prefix'
+  '.ruff.toml::extract_ruff::literal_prefix'
+  '.mypy.ini::extract_mypy::literal_prefix'
 )
 
 # Paths git cannot see at all — neither tracked nor matched by a .gitignore rule.
@@ -90,6 +92,27 @@ function extract_typos() {
   # it, but .ci/required-tools deliberately keeps taplo off the PATH-tool list —
   # treefmt resolves it from the Nix store directly.
   yq --input-format=toml --output-format=yaml '.files.extend-exclude[]' "${file}"
+}
+
+# @description Print the ruff include list, one entry per line.
+# @arg $1 file path to .ruff.toml
+# @stdout One configured path per line.
+# shellcheck disable=SC2329 # dispatched indirectly by name from SOURCES
+function extract_ruff() {
+  args::check_exactly_1_arg "$@"
+  local -r file="$1"
+  yq --input-format=toml --output-format=yaml '.include[]' "${file}"
+}
+
+# @description Print the mypy `files` list, one entry per line. mypy reads the
+#              value as comma-separated paths.
+# @arg $1 file path to .mypy.ini
+# @stdout One configured path per line.
+# shellcheck disable=SC2329 # dispatched indirectly by name from SOURCES
+function extract_mypy() {
+  args::check_exactly_1_arg "$@"
+  local -r file="$1"
+  yq --input-format=ini --output-format=yaml '.mypy.files | split(",") | .[] | trim' "${file}"
 }
 
 # @description Print every labeler glob across all labels, one per line.

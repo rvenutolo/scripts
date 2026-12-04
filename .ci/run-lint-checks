@@ -98,6 +98,13 @@ function main() {
   typos || rc=1
   log::log 'running editorconfig-checker'
   editorconfig-checker || rc=1
+  log::log 'running ruff'
+  # .ruff.toml and .mypy.ini list the files to check, since the repo's Python
+  # executables have no extension for discovery to match.
+  ruff check || rc=1
+  ruff format --check || rc=1
+  log::log 'running mypy'
+  mypy || rc=1
   log::log 'running gitleaks'
   # HEAD only: other local branches and stashes stay out of the scan. A shallow
   # clone would hide older history from it, so that fails instead.

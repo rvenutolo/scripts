@@ -36,6 +36,8 @@ write_sources() {
   write_eccheck '^kept/'
   write_test_suites 'kept'
   write_shard_weights 'kept/file.txt'
+  write_ruff 'kept/file.txt'
+  write_mypy 'kept/file.txt'
   mkdir -p "${CONFIG_ROOT}/kept"
   printf 'x\n' > "${CONFIG_ROOT}/kept/file.txt"
   restage
@@ -85,6 +87,14 @@ write_shard_weights() {
 # Staging is enough and committing is not: `git ls-files` reads the index, and the
 # fixture harness pins GIT_CONFIG_GLOBAL to /dev/null, so there is no identity
 # available to commit with.
+write_ruff() {
+  printf 'include = ["%s"]\n' "$1" > "${CONFIG_ROOT}/.ruff.toml"
+}
+
+write_mypy() {
+  printf '[mypy]\nstrict = True\nfiles = %s\n' "$1" > "${CONFIG_ROOT}/.mypy.ini"
+}
+
 restage() {
   git_fixture::run "${CONFIG_ROOT}" add -A
 }
@@ -269,6 +279,33 @@ restage() {
 }
 
 # ---------- missing and unparsable sources fail loudly ----------
+
+@test "fails on a stale include in .ruff.toml" {
+  write_ruff 'gone.py'
+  restage
+  run --separate-stderr "${CHECK}"
+  assert_failure 1
+  assert_stderr --partial '.ruff.toml'
+  assert_stderr --partial 'names gone.py'
+}
+
+@test "fails on a stale entry in .mypy.ini" {
+  write_mypy 'gone.py'
+  restage
+  run --separate-stderr "${CHECK}"
+  assert_failure 1
+  assert_stderr --partial '.mypy.ini'
+  assert_stderr --partial 'names gone.py'
+}
+
+@test "reads every comma-separated entry in .mypy.ini" {
+  write_mypy 'kept/file.txt, gone.py'
+  restage
+  run --separate-stderr "${CHECK}"
+  assert_failure 1
+  assert_stderr --partial 'names gone.py'
+  refute_stderr --partial 'names kept'
+}
 
 @test "fails when a configured source is missing entirely" {
   rm -f "${CONFIG_ROOT}/.yamllint.yml"

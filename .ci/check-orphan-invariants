@@ -53,6 +53,8 @@ readonly GOVERNANCE_RUNNER="${GOVERNANCE_RUNNER_OVERRIDE:-${REPO_DIR}/.ci/run-go
 #   project status fails on main; a CI utility that files issues, not an enforcer.
 # - report-scheduled-failure: files or comments on a GitHub issue when a scheduled
 #   workflow fails; a CI utility that files issues, not an enforcer.
+# - rewrite-readme-links: points the README's repo links at GitHub for the docs
+#   site's home page; a docs-build helper, not an enforcer.
 # - run-governance-checks / run-lint-checks: aggregate runners, not enforcers.
 readonly EXEMPT=(
   activate-githooks
@@ -65,6 +67,7 @@ readonly EXEMPT=(
   plan-test-shards
   report-coverage-drop
   report-scheduled-failure
+  rewrite-readme-links
   run-governance-checks
   run-lint-checks
 )

@@ -304,10 +304,10 @@ function write_scripts_top_index() {
 }
 
 # @description Build the home page from README.md so the site has a familiar
-#              landing page. MkDocs adds the chrome around it. A link target
-#              relative to the repo tree resolves on GitHub but not on the site,
-#              so each one is pointed at the file on GitHub (repo_url in
-#              .mkdocs.yml); URLs with a scheme and in-page anchors are kept.
+#              landing page. MkDocs adds the chrome around it. Repo-relative
+#              links are pointed at the file on GitHub (repo_url in .mkdocs.yml)
+#              by .ci/rewrite-readme-links, which fails on a link shape it cannot
+#              carry over.
 # @noargs
 function write_home_index() {
   local repo_url
@@ -315,21 +315,7 @@ function write_home_index() {
   if strings::is_blank "${repo_url}" || [[ "${repo_url}" == 'null' ]]; then
     log::die "repo_url is not set in ${REPO_DIR}/.mkdocs.yml"
   fi
-  gawk --assign "base=${repo_url}/blob/main/" '
-    {
-      out = ""
-      rest = $0
-      while (match(rest, /\]\([^)]*\)/)) {
-        target = substr(rest, RSTART + 2, RLENGTH - 3)
-        if (target !~ /^[A-Za-z][A-Za-z0-9+.-]*:/ && target !~ /^[#\/]/) {
-          target = base target
-        }
-        out = out substr(rest, 1, RSTART - 1) "](" target ")"
-        rest = substr(rest, RSTART + RLENGTH)
-      }
-      print out rest
-    }
-  ' "${REPO_DIR}/README.md" > "${DOCS_DIR}/index.md"
+  "${REPO_DIR}/.ci/rewrite-readme-links" "${repo_url}/blob/main/" < "${REPO_DIR}/README.md" > "${DOCS_DIR}/index.md"
 }
 
 function main() {

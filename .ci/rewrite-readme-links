@@ -1,0 +1,188 @@
+#!/usr/bin/env -S python3 -I
+"""Point a Markdown document's repo-relative links at a base URL.
+
+Usage: rewrite-readme-links BASE < README.md > index.md
+
+The docs site's home page is README.md, whose repo-relative links resolve on
+GitHub but not on the site. The document is parsed and rendered with mdformat
+(the repo's Markdown formatter, with the plugins .treefmt.nix uses), so code of
+every kind passes through untouched and an mdformat-clean document changes only
+in its link targets. A relative link or reference definition gets BASE
+prefixed; targets with a URI scheme, in-page anchors, and absolute paths are
+kept. A relative image, or a relative src, href, or srcset URL in raw HTML,
+cannot be carried over and fails with one `line <N>: <reason>: <target>` line
+per occurrence on stderr and exit status 1, where N is the first source line of
+the block holding the target. Empty or blank input also fails.
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+from types import MappingProxyType
+from typing import TYPE_CHECKING, cast
+
+import mdformat
+import mdformat.plugins
+from mdformat.renderer import DEFAULT_RENDERERS
+
+if TYPE_CHECKING:
+    import argparse
+    from collections.abc import Mapping, MutableMapping
+
+    from markdown_it import MarkdownIt
+    from mdformat.plugins import ParserExtensionInterface
+    from mdformat.renderer import RenderContext, RenderTreeNode
+    from mdformat.renderer.typing import Postprocess, Render
+
+# The program name plus BASE.
+EXPECTED_ARGC = 2
+USAGE = "usage: rewrite-readme-links BASE < input.md > output.md"
+PLUGIN_NAME = "rewrite_readme_links"
+SCHEME = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*:")
+# A src, href, or srcset attribute and its value; the lookbehind keeps names
+# such as data-src from matching.
+HTML_URL_ATTR = re.compile(
+    r"""(?<![\w-])(src|href|srcset)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))""",
+    re.IGNORECASE,
+)
+HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+
+
+def is_relative(target: str) -> bool:
+    """Return whether a link target resolves against the repository tree."""
+    return not (SCHEME.match(target) or target.startswith(("#", "/")))
+
+
+def source_line(node: RenderTreeNode) -> int:
+    """Return the 1-based source line of the nearest block holding the node."""
+    current: RenderTreeNode | None = node
+    while current is not None:
+        if current.map is not None:
+            return current.map[0] + 1
+        current = current.parent
+    # Every inline node sits inside a block that carries its source lines.
+    msg = f"no source line for a {node.type} node"
+    raise RuntimeError(msg)
+
+
+class Rewriter:
+    """An mdformat parser extension bound to one run's base URL and errors.
+
+    mdformat's ParserExtensionInterface declares its optional members as
+    required, so the class defines every one of them.
+    """
+
+    # Rewritten link targets change the parsed document.
+    CHANGES_AST = True
+    POSTPROCESSORS: Mapping[str, Postprocess] = MappingProxyType({})
+
+    def __init__(self, base: str) -> None:
+        """Rewrite relative targets against `base`; collect errors in `errors`."""
+        self.base = base
+        self.errors: list[str] = []
+        self.RENDERERS: Mapping[str, Render] = {
+            "link": self.render_link,
+            "image": self.render_image,
+            "html_block": self.render_html_block,
+            "html_inline": self.render_html_inline,
+            "root": self.render_root,
+        }
+
+    @staticmethod
+    def add_cli_argument_group(group: argparse._ArgumentGroup) -> None:
+        """Add no CLI options: the extension is only used through mdformat.text()."""
+
+    @staticmethod
+    def update_mdit(mdit: MarkdownIt) -> None:
+        """Leave the parser as mdformat configures it."""
+
+    def report(self, node: RenderTreeNode, reason: str, target: str) -> None:
+        """Record an error for `target`, located at the node's source line."""
+        self.errors.append(f"line {source_line(node)}: {reason}: {target}")
+
+    def render_link(self, node: RenderTreeNode, context: RenderContext) -> str:
+        """Render a link, prefixing a relative href with the base."""
+        href = str(node.attrs.get("href", ""))
+        if is_relative(href):
+            node.attrs["href"] = self.base + href
+        return DEFAULT_RENDERERS["link"](node, context)
+
+    def render_image(self, node: RenderTreeNode, context: RenderContext) -> str:
+        """Render an image, reporting a relative src."""
+        src = str(node.attrs.get("src", ""))
+        if is_relative(src):
+            self.report(node, "relative image link", src)
+        return DEFAULT_RENDERERS["image"](node, context)
+
+    def check_html(self, node: RenderTreeNode) -> None:
+        """Report each relative URL in a raw HTML node's src, href, or srcset.
+
+        Commented-out markup is not rendered, so it is not checked.
+        """
+        for match in HTML_URL_ATTR.finditer(HTML_COMMENT.sub("", node.content)):
+            name = match.group(1).lower()
+            value = next(group for group in match.groups()[1:] if group is not None)
+            # A srcset is a comma-separated list of "URL [descriptor]" candidates.
+            urls = (
+                [candidate.split()[0] for candidate in value.split(",") if candidate.strip()]
+                if name == "srcset"
+                else [value]
+            )
+            for url in urls:
+                if is_relative(url):
+                    self.report(node, "relative link in raw HTML", url)
+
+    def render_html_block(self, node: RenderTreeNode, context: RenderContext) -> str:
+        """Render a raw HTML block after checking its links."""
+        self.check_html(node)
+        return DEFAULT_RENDERERS["html_block"](node, context)
+
+    def render_html_inline(self, node: RenderTreeNode, context: RenderContext) -> str:
+        """Render inline raw HTML after checking its links."""
+        self.check_html(node)
+        return DEFAULT_RENDERERS["html_inline"](node, context)
+
+    def render_root(self, node: RenderTreeNode, context: RenderContext) -> str:
+        """Render the document after prefixing relative reference definitions.
+
+        mdformat renders the definitions from `context.env` at the end of the
+        root. Links and images that use a reference were resolved during
+        parsing, so they still carry the original target.
+        """
+        references: MutableMapping[str, MutableMapping[str, str]] = context.env.get("references", {})
+        for reference in references.values():
+            if is_relative(reference["href"]):
+                reference["href"] = self.base + reference["href"]
+        return DEFAULT_RENDERERS["root"](node, context)
+
+
+def main(argv: list[str]) -> int:
+    """Rewrite stdin to stdout; return the process exit status."""
+    if len(argv) != EXPECTED_ARGC or not argv[1]:
+        sys.stderr.write(f"{USAGE}\n")
+        return 1
+    source = sys.stdin.read()
+    if not source.strip():
+        sys.stderr.write("input is empty\n")
+        return 1
+    rewriter = Rewriter(argv[1])
+    # mdformat.text() takes extensions by name only, from a registry it fills
+    # from installed entry points. The registry is a plain dict at runtime;
+    # mdformat types it read-only, so the cast states that.
+    registry = cast("dict[str, ParserExtensionInterface]", mdformat.plugins.PARSER_EXTENSIONS)
+    registry[PLUGIN_NAME] = rewriter
+    rendered = mdformat.text(
+        source,
+        extensions={"gfm", "frontmatter", PLUGIN_NAME},
+        options={"wrap": "keep"},
+    )
+    if rewriter.errors:
+        sys.stderr.write("".join(f"{error}\n" for error in rewriter.errors))
+        return 1
+    sys.stdout.write(rendered)
+    return 0
+
+
+# Run only as a program, never imported, so no __main__ guard.
+sys.exit(main(sys.argv))
