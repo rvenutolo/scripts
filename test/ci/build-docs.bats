@@ -229,3 +229,54 @@ index_link_count() {
   assert_output --partial 'shim::find_real'
   refute_output --partial '## Overview'
 }
+
+@test "a functions index link keeps the underscores MkDocs keeps in the heading id" {
+  run_check "${CHECK}"
+  assert_success
+  run grep --fixed-strings --line-regexp '* [files::assert_exists](#filesassert_exists)' \
+    "${DOCS_DIR_OVERRIDE}/functions/files.md"
+  assert_success
+}
+
+@test "a functions index link without underscores keeps its target" {
+  run_check "${CHECK}"
+  assert_success
+  run grep --fixed-strings --line-regexp '* [files::exists](#filesexists)' "${DOCS_DIR_OVERRIDE}/functions/files.md"
+  assert_success
+}
+
+@test "a script-local helper index link keeps its underscores" {
+  run_check "${CHECK}"
+  assert_success
+  run grep --fixed-strings --line-regexp '* [warn_untracked](#warn_untracked)' \
+    "${DOCS_DIR_OVERRIDE}/scripts/root/run-all-checks.md"
+  assert_success
+}
+
+@test "every index link target is the MkDocs slug of its text" {
+  run_check "${CHECK}"
+  assert_success
+  local pages_file
+  pages_file="${BATS_TEST_TMPDIR}/pages"
+  find "${DOCS_DIR_OVERRIDE}" -type f -name '*.md' > "${pages_file}"
+  local -a pages
+  mapfile -t pages < "${pages_file}"
+  # Checks that every index line on every page went through the rewrite; the
+  # literal-target tests above and the strict mkdocs build check the slug rule
+  # itself, since this restates it. Prints each mismatch, then the count of
+  # index lines seen, so an empty scan cannot pass.
+  # shellcheck disable=SC2016 # $0 and m[] are gawk fields, not shell expansions
+  run gawk '
+    match($0, /^\* \[([^]]+)\]\(#([^)]*)\)$/, m) {
+      seen++
+      slug = tolower(m[1])
+      gsub(/[^[:alnum:]_ -]/, "", slug)
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", slug)
+      gsub(/[- ]+/, "-", slug)
+      if (slug != m[2]) print FILENAME ": " $0
+    }
+    END { print "index-lines=" seen + 0 }
+  ' "${pages[@]}"
+  assert_success
+  assert_output --regexp '^index-lines=[1-9][0-9]*$'
+}
