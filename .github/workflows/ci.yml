@@ -287,9 +287,9 @@ jobs:
             from="${PUSH_BEFORE_SHA}"
             to="${GITHUB_SHA}"
           fi
-          # An all-zero before-SHA means the ref did not exist prior to this
-          # push, so there is no range to walk; lint the tip commit alone.
-          if [[ "${from}" =~ ^0+$ ]]; then
+          # A push that creates the ref (all-zero before-SHA) and a manual
+          # dispatch (no before-SHA) have no range to walk; lint the tip commit alone.
+          if [[ -z "${from}" || "${from}" =~ ^0+$ ]]; then
             ./.ci/in-devshell commitlint --last --verbose
           else
             ./.ci/in-devshell commitlint --from "${from}" --to "${to}" --verbose
