@@ -3,6 +3,8 @@ site_url: https://rvenutolo.github.io/scripts/
 repo_url: https://github.com/rvenutolo/scripts
 repo_name: rvenutolo/scripts
 docs_dir: .docs
+validation:
+  anchors: warn
 theme:
   name: material
   palette:
