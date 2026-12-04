@@ -6,11 +6,13 @@
 #              or under ${WORK_PROJECTS_DIR} -> work profile, else personal).
 #              Lives in non-interactive/ (not interactive/ like other wrappers)
 #              because profile selection must also cover cron, `ssh host
-#              claude ...`, and other non-interactive launches. Also passes
+#              clod ...`, and other non-interactive launches. Also passes
 #              --model and --effort (from DEFAULT_MODEL / DEFAULT_EFFORT below)
 #              ahead of the caller's arguments, so a /model or /effort choice
 #              another session persisted into settings.json never leaks into a
 #              new one; a caller's own --model / --effort still wins, being last.
+#              Always passes --dangerously-skip-permissions: every session runs
+#              without permission prompts.
 #              Arguments from an untracked .claude/wrapper-args (the nearest
 #              one from PWD up to the repo root) go between those defaults and
 #              the caller's arguments; see claude::wrapper_args for the rules.
@@ -79,4 +81,5 @@ claude::wrapper_args wrapper_args "${PWD}"
 # overrides these defaults, and a caller's own --model / --effort overrides both.
 # An already-set CLAUDE_CODE_EFFORT_LEVEL still wins over all of them, being the
 # stronger mechanism.
-exec "${claude_bin}" --model "${DEFAULT_MODEL}" --effort "${DEFAULT_EFFORT}" "${wrapper_args[@]}" "$@"
+exec "${claude_bin}" --model "${DEFAULT_MODEL}" --effort "${DEFAULT_EFFORT}" --dangerously-skip-permissions \
+  "${wrapper_args[@]}" "$@"

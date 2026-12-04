@@ -13,7 +13,7 @@ inputs:
     # scripts/functions is the helper library the repo ships, .ci/ plus
     # .githooks/ are the gates that grade it, the root runners are the entry
     # points that drive those gates, and scripts/shims/ are the process-kill
-    # guards the claude wrapper installs, and python is the repo's Python, which
+    # guards the clod wrapper installs, and python is the repo's Python, which
     # kcov cannot measure. A regression in one must not be masked by another's
     # size.
     description: >-

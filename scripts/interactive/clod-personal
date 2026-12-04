@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+
+# @description Run `clod` with CLAUDE_CONFIG_DIR forced to the personal profile,
+#              overriding derivation and any inherited value (`clod` honors a set
+#              value verbatim).
+# @arg $@ args Optional arguments forwarded verbatim to clod.
+
+set -Eeuo pipefail
+IFS=$'\n\t'
+
+# shellcheck disable=SC1091 # .functions.bash is not statically followable
+source "${SCRIPTS_DIR}/.functions.bash"
+log::enable_err_trap
+# pass-through: any arg count valid (forwarded to clod)
+
+CLAUDE_CONFIG_DIR="${XDG_CONFIG_HOME}/claude/personal" exec clod "$@"

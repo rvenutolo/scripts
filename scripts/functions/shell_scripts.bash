@@ -156,7 +156,7 @@ function shell_scripts::find_root_only() {
 #
 # Deliberate looseness: `pass-through` marks two different exemptions —
 # the help-flag one this predicate wants, and the arg-count-guard one, which a
-# merely variadic script also carries. Three scripts (mvn-fresh, claude-resume,
+# merely variadic script also carries. Three scripts (mvn-fresh, clod-resume,
 # sync-flatpaks) carry the arity marker while still owning their own --help, so
 # this reads them as exempt when they are not. That costs nothing today because
 # all three call the helper anyway, and erring toward exempt keeps the predicate

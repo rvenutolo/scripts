@@ -17,17 +17,17 @@ Personal Linux setup, install, and utility shell scripts.
 
 All script directories live under a top-level `scripts/` dir; `SCRIPTS_DIR` points at `repo-root/scripts`. Repo-tooling and config (the root runners, `.ci/`, `test/`, `lib/`, `flake.nix`, etc.) stay at the repo root.
 
-| Path                       | Purpose                                                                                                                                                                  | On `PATH`           |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
-| `scripts/non-interactive/` | Automation-safe utility scripts: no prompts, no GUI, no picker, no TTY assumptions. Callable by cron/`topgrade`/other programs. Untested.                                | yes                 |
-| `scripts/interactive/`     | Utility scripts that prompt, launch a GUI, or drive a picker, plus every wrapper (`mvn`, `gradle`, `kate`, `claude`, flatpak wrappers). Untested.                        | interactive shells  |
-| `scripts/other/`           | Third-party scripts copied verbatim; never modified locally.                                                                                                             | yes                 |
-| `scripts/install/`         | Numbered scripts run in order by `run-install-scripts` to provision a new machine.                                                                                       | no                  |
-| `scripts/set_up/`          | Idempotent post-install configuration, run recursively by `run-set-up-scripts`. Each script self-checks whether it should run.                                           | no                  |
-| `scripts/misc/`            | One-off setup scripts. Standalone — runnable on a fresh machine without this repo.                                                                                       | no                  |
-| `scripts/shims/`           | Claude-only `pkill`/`killall` guards. Never on `PATH` by the normal wiring; only the `claude` wrapper prepends `scripts/shims/claude/`. Standalone — bash builtins only. | claude wrapper only |
-| `scripts/functions/`       | Bash function library, auto-sourced via `scripts/.functions.bash`.                                                                                                       | n/a                 |
-| `test/`                    | BATS suite (at the repo root): `functions/`, `.ci/` scripts, `shims/`, and the repo-root runners.                                                                        | n/a                 |
+| Path                       | Purpose                                                                                                                                                                | On `PATH`          |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| `scripts/non-interactive/` | Automation-safe utility scripts: no prompts, no GUI, no picker, no TTY assumptions. Callable by cron/`topgrade`/other programs. Untested.                              | yes                |
+| `scripts/interactive/`     | Utility scripts that prompt, launch a GUI, or drive a picker, plus every wrapper (`mvn`, `gradle`, `kate`, flatpak wrappers). Untested.                                | interactive shells |
+| `scripts/other/`           | Third-party scripts copied verbatim; never modified locally.                                                                                                           | yes                |
+| `scripts/install/`         | Numbered scripts run in order by `run-install-scripts` to provision a new machine.                                                                                     | no                 |
+| `scripts/set_up/`          | Idempotent post-install configuration, run recursively by `run-set-up-scripts`. Each script self-checks whether it should run.                                         | no                 |
+| `scripts/misc/`            | One-off setup scripts. Standalone — runnable on a fresh machine without this repo.                                                                                     | no                 |
+| `scripts/shims/`           | Claude-only `pkill`/`killall` guards. Never on `PATH` by the normal wiring; only the `clod` wrapper prepends `scripts/shims/claude/`. Standalone — bash builtins only. | clod wrapper only  |
+| `scripts/functions/`       | Bash function library, auto-sourced via `scripts/.functions.bash`.                                                                                                     | n/a                |
+| `test/`                    | BATS suite (at the repo root): `functions/`, `.ci/` scripts, `shims/`, and the repo-root runners.                                                                      | n/a                |
 
 ## Common commands
 
@@ -82,7 +82,7 @@ BATS, `bats-support`, and `bats-assert` come from the flake devShell — `bats.w
 
 Every public helper (`topic::name`) in `functions/*.bash` is referenced by a test under `test/functions/`, enforced by `.ci/check-helper-has-test`; private `topic::_name` helpers are tested through their public callers. Coverage is mandatory for new helpers. Shared fixtures live under `test/test_helper/` (CLI shims, env-file fixtures, `os-release` overrides, prompt mocks, etc.).
 
-Scripts in `scripts/interactive/` and `scripts/non-interactive/` (including the `claude` wrapper) get no tests and no coverage; `functions/`, `.ci/` and `.githooks/`, the root runners, and `scripts/shims/` are fully tested.
+Scripts in `scripts/interactive/` and `scripts/non-interactive/` (including the `clod` wrapper) get no tests and no coverage; `functions/`, `.ci/` and `.githooks/`, the root runners, and `scripts/shims/` are fully tested.
 
 Tests are spec-driven: each test encodes what the function *should* do based on its name, doc comment, and reasonable invariants — not what the current implementation happens to do.
 

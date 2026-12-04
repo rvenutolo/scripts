@@ -6,7 +6,7 @@
 #              kill every process EXCEPT the pattern, which defeats the pattern
 #              check entirely). Otherwise execs the real pkill found on PATH
 #              (this directory excluded) with the arguments untouched. Only the
-#              claude wrapper puts this directory on PATH, so only the Claude
+#              clod wrapper puts this directory on PATH, so only the Claude
 #              process tree sees it. Standalone: bash builtins only, no
 #              .functions.bash — the host userland and the test PATH may hold
 #              nothing but bash. Pass-through: -h/--help/-V/--version reach the
