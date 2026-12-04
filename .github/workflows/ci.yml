@@ -321,8 +321,10 @@ jobs:
   # coverage is not a required check, but it is gated on changed-tests like the
   # bats shards, so a PR that changes no test-relevant files does not re-run the
   # suite under kcov. There is one scope per Codecov flag (functions, gates,
-  # root, shims; see .github/actions/coverage). Each scope's suite is split by
-  # .ci/plan-test-shards across separate kcov processes. Counts are chosen so no
+  # root, shims, and python; see .github/actions/coverage, and the
+  # coverage-python job below for the one scope kcov cannot measure). Each kcov
+  # scope's suite is split by .ci/plan-test-shards across separate kcov
+  # processes. Counts are chosen so no
   # shard's weighted cost (.ci/test-shard-weights) exceeds the largest
   # single-file cost the scope cannot be split below, so a large file sets the
   # wall time and a small suite takes a count of 1. A count of 1 still goes
@@ -452,3 +454,34 @@ jobs:
           # artifact; warn is correct here (allowlisted in
           # .ci/check-upload-artifact-strict).
           if-no-files-found: warn
+  # The python scope, measured by coverage.py rather than kcov: one unsharded
+  # run whose report is the artifact itself, so it has no shard-and-merge pair.
+  coverage-python:
+    name: coverage (python)
+    needs: changed-tests
+    if: github.event_name == 'pull_request' && needs.changed-tests.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: block
+          allowed-endpoints: >-
+            api.github.com:443 cache.nixos.org:443 channels.nixos.org:443 codeload.github.com:443 github.com:443 hosted-compute-*.githubapp.com:443 install.determinate.systems:443 nix-installer20230104193028379800000001.s3.dualstack.us-east-2.amazonaws.com:443 nixos.org:443 objects.githubusercontent.com:443 raw.githubusercontent.com:443 releases.nixos.org:443 tarballs.nixos.org:443
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+      # `$/` waits on actionlint support; this job runs its own commit, so `./` is the same tree.
+      - uses: ./.github/actions/setup # zizmor: ignore[self-repository]
+      # `$/` waits on actionlint support; this job runs its own commit, so `./` is the same tree.
+      - uses: ./.github/actions/coverage # zizmor: ignore[self-repository]
+        with:
+          scope: python
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-report-python
+          path: ${{ runner.temp }}/coverage/python/
+          if-no-files-found: error

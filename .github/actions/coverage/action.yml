@@ -3,19 +3,21 @@ name: coverage
 # composite: a local action cannot perform its own initial checkout, and the
 # kcov invocation below needs the Nix devShell that setup installs.
 description: >-
-  Run one BATS suite, or one shard of it, under kcov, producing $RUNNER_TEMP/coverage/<scope>/bats/cobertura.xml.
+  Run one BATS suite, or one shard of it, under kcov (coverage.py for the python scope), producing $RUNNER_TEMP/coverage/<scope>/bats/cobertura.xml.
 inputs:
   scope:
-    # The four measurements are kept separate all the way to Codecov, where they
-    # are uploaded under the `functions`, `gates`, `root` and `shims` flags.
+    # The five measurements are kept separate all the way to Codecov, where they
+    # are uploaded under the `functions`, `gates`, `root`, `shims`, and `python`
+    # flags.
     # Merging them would change what the headline number means:
     # scripts/functions is the helper library the repo ships, .ci/ plus
     # .githooks/ are the gates that grade it, the root runners are the entry
     # points that drive those gates, and scripts/shims/ are the process-kill
-    # guards the claude wrapper installs. A regression in one must not be
-    # masked by another's size.
+    # guards the claude wrapper installs, and python is the repo's Python, which
+    # kcov cannot measure. A regression in one must not be masked by another's
+    # size.
     description: >-
-      Which tree to measure. `functions` covers scripts/functions, exercised by test/functions. `gates` covers .ci/ and .githooks/, exercised by test/ci. `root` covers the repo-root runners, exercised by test/root. `shims` covers scripts/shims/, exercised by test/shims.
+      Which tree to measure. `functions` covers scripts/functions, exercised by test/functions. `gates` covers .ci/ and .githooks/, exercised by test/ci. `root` covers the repo-root runners, exercised by test/root. `shims` covers scripts/shims/, exercised by test/shims. `python` covers .ci/rewrite-readme-links, exercised by its bats file and test/ci/build-docs.bats, with coverage.py; it is not sharded.
     required: true
   shard-count:
     # Shards of one scope run as separate kcov processes, usually on separate
@@ -35,6 +37,7 @@ runs:
   using: composite
   steps:
     - name: Run BATS under kcov
+      if: inputs.scope != 'python'
       shell: bash
       env:
         SCOPE: ${{ inputs.scope }}
@@ -92,7 +95,10 @@ runs:
               # .ci/ hands it to kcov's bash lexer, which scores its 20 bare
               # tool names as unhittable statements. Those lines are not code
               # and do not belong in a code-coverage denominator.
-              --exclude-path="${repo}/.ci/required-tools"
+              #
+              # .ci/rewrite-readme-links is Python, measured by the python scope;
+              # the bash lexer would score its lines as unhittable statements.
+              --exclude-path="${repo}/.ci/required-tools,${repo}/.ci/rewrite-readme-links"
             )
             suites=('test/ci')
             ;;
@@ -111,7 +117,7 @@ runs:
             suites=('test/shims')
             ;;
           *)
-            printf 'coverage: unknown scope %s (expected functions, gates, root or shims)\n' "${SCOPE}" >&2
+            printf 'coverage: unknown scope %s (expected functions, gates, root, shims, or python)\n' "${SCOPE}" >&2
             exit 1
             ;;
         esac
@@ -152,3 +158,34 @@ runs:
             | tee "${RUNNER_TEMP}/coverage/${scope}.tap"
           ./.ci/check-tap-complete "${RUNNER_TEMP}/coverage/${scope}.tap"
         ' _ "${kcov_args[@]}" -- "${SCOPE}" "${SHARD_COUNT}" "${SHARD_INDEX}" "${suites[@]}"
+    - name: Run BATS under coverage.py
+      if: inputs.scope == 'python'
+      shell: bash
+      env:
+        SHARD_COUNT: ${{ inputs.shard-count }}
+      # coverage.py's .pth hook, installed in the devShell's Python env, measures
+      # every Python process started while COVERAGE_PROCESS_START names an
+      # rcfile, so the script under test runs unchanged. Each process writes its
+      # own data file (parallel), and combine merges them. relative_files keeps
+      # report paths repo-relative for Codecov. The TAP stream is checked the
+      # same way as the kcov scopes'.
+      run: |
+        set -Eeuo pipefail
+        if ((SHARD_COUNT != 1)); then
+          printf 'coverage: the python scope is not sharded (shard-count %s)\n' "${SHARD_COUNT}" >&2
+          exit 1
+        fi
+        mkdir --parents "${RUNNER_TEMP}/coverage/python/bats"
+        ./.ci/in-devshell bash -c '
+          set -Eeuo pipefail
+          out="${RUNNER_TEMP}/coverage/python"
+          repo="$(git rev-parse --show-toplevel)"
+          printf "[run]\nbranch = true\nparallel = true\nrelative_files = true\ndata_file = %s/.coverage\ninclude = %s/.ci/rewrite-readme-links\n" \
+            "${out}" "${repo}" > "${out}/coveragerc"
+          export COVERAGE_PROCESS_START="${out}/coveragerc"
+          bats --formatter tap test/ci/rewrite-readme-links.bats test/ci/build-docs.bats \
+            | tee "${RUNNER_TEMP}/coverage/python.tap"
+          ./.ci/check-tap-complete "${RUNNER_TEMP}/coverage/python.tap"
+          python3 -I -m coverage combine --rcfile="${out}/coveragerc" "${out}"
+          python3 -I -m coverage xml --rcfile="${out}/coveragerc" -o "${out}/bats/cobertura.xml"
+        '

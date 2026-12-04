@@ -30,6 +30,10 @@ switch_case_indent = true
 binary_next_line = true
 space_redirects = true
 
+# Python (PEP 8 indentation); after the .ci section so it overrides it.
+[.ci/rewrite-readme-links]
+indent_size = 4
+
 [scripts/{non-interactive,interactive,install,misc,set_up,shims}/**]
 indent_style = space
 indent_size = 2

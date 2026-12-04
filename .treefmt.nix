@@ -49,6 +49,14 @@ in
     includes = [ "*.md" ];
   };
 
+  # ruff format by path: the repo's Python executables have no extension, so an
+  # extension glob cannot select them. .ruff.toml's `include` lists the same files.
+  settings.formatter.ruff-format = {
+    command = "${pkgs.ruff}/bin/ruff";
+    options = [ "format" ];
+    includes = [ ".ci/rewrite-readme-links" ];
+  };
+
   settings.global.excludes = [
     "scripts/other/**"
     ".shdoc/**"

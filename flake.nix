@@ -79,6 +79,26 @@
         {
           default = pkgs.mkShellNoCC {
             packages = with pkgs; [
+              # One Python env for everything that imports a Python library: mkdocs
+              # with the material theme (the docs site), mdformat with the plugins
+              # .treefmt.nix uses (.ci/rewrite-readme-links renders the README with
+              # them), mypy (it must see those libraries' types), and coverage
+              # (its .pth hook measures a run only when COVERAGE_PROCESS_START is
+              # set, which only the coverage action does). withPackages, not
+              # python3Packages.mkdocs-material: the bare package ships no bin/
+              # directory at all, so it puts no `mkdocs` on PATH. First in the
+              # list: yamllint propagates a bare python3, and PATH follows this
+              # order, so `python3` must resolve to this env for scripts that run
+              # it in isolated mode (-I), where PYTHONPATH does not apply.
+              (python3.withPackages (ps: [
+                ps.mkdocs-material
+                ps.mdformat
+                ps.mdformat-gfm
+                ps.mdformat-frontmatter
+                ps.mypy
+                ps.coverage
+              ]))
+              ruff
               # formatters (also wired into treefmt)
               shfmt
               prettier
@@ -168,12 +188,6 @@
               coreutils
               findutils
               gnugrep
-              # docs site — `mkdocs build` for the .justfile `docs` recipe and the
-              # Pages workflow. withPackages, not python3Packages.mkdocs-material:
-              # the bare package ships no bin/ directory at all, so it puts no
-              # `mkdocs` on PATH, while this env provides mkdocs and the
-              # material theme on the same site-packages.
-              (python3.withPackages (ps: [ ps.mkdocs-material ]))
             ];
 
             # Activate the tracked git hooks for this clone. As a manual per-clone

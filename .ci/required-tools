@@ -52,10 +52,14 @@ markdownlint-cli2
 # invoked by .ci/build-site, which the `docs` recipe, the lint suite, and the
 # Pages workflow all call
 mkdocs
+# invoked directly by .ci/run-lint-checks
+mypy
 # asserted by .ci/check-devshell-provides and .ci/check-flake-eval-warnings
 nix
 # run-tests' default `bats --jobs` path needs GNU parallel
 parallel
+# invoked directly by .ci/run-lint-checks
+ruff
 # the check-scripts / shellcheck-scripts gate
 shellcheck
 # the check-scripts gate, and shell_scripts::find shells out to `shfmt --find`
