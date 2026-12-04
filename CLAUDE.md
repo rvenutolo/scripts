@@ -17,8 +17,9 @@ Script directories live under `scripts/`; `SCRIPTS_DIR` points at `repo-root/scr
   `fzf`/pickers, no TTY assumptions.** Always on `PATH`. No tests.
 - `scripts/interactive/` — everything that prompts, launches a GUI, or assumes a terminal, **plus every wrapper**
   (`mvn`, `gradle`, `kate`, flatpak wrappers, …). On `PATH` only in interactive shells, so wrappers shadow real binaries
-  only when a human is at the keyboard. **Exception:** the `claude` wrapper lives in `non-interactive/`, because it
+  only when a human is at the keyboard. **Exception:** the `clod` wrapper lives in `non-interactive/`, because it
   derives `CLAUDE_CONFIG_DIR` from `PWD` (honoring an already-set value) and must also work from cron/`ssh`/scripts.
+  It is named `clod`, not `claude`, so a devShell that puts its own `claude` on `PATH` cannot shadow it.
   No tests.
 - `scripts/other/` — third-party scripts copied verbatim. **Never modify anything here unless explicitly told to touch a
   specific file** — no formatting, shellcheck fixes, or refactors. Always on `PATH`; excluded from formatting and
@@ -30,7 +31,7 @@ Script directories live under `scripts/`; `SCRIPTS_DIR` points at `repo-root/scr
 - `scripts/misc/` — one-off setup scripts, not on `PATH`, not auto-run. **Standalone**: must not source
   `.functions.bash`; inline what they need (including the `ERR` trap below). Hardcoded paths are acceptable.
 - `scripts/shims/claude/` — `pkill`/`killall` guards plus their `lib.bash`. **Never on `PATH` by normal wiring** — only
-  the `claude` wrapper prepends it. Standalone like `misc/`: bash builtins only, no external commands, no
+  the `clod` wrapper prepends it. Standalone like `misc/`: bash builtins only, no external commands, no
   `.functions.bash`. Otherwise held to every gate, with paired tests under `test/shims/`. Refusal exits 125 without
   running the real binary; a missing real binary exits 127; `-h`/`--help`/`-V`/`--version` pass through.
 - `scripts/functions/` — the function library, sourced via `scripts/.functions.bash`.
@@ -263,7 +264,7 @@ Never touch lint self-reference devices or `scripts/other/`.
 Tests are **specification-driven**: encode what a function should do (name, doc comment, invariants), not what it
 currently does. On failure, default to fixing the function; escalate genuine ambiguity.
 
-- Scripts in `scripts/interactive/` and `scripts/non-interactive/` (including the `claude` wrapper) get no tests and no
+- Scripts in `scripts/interactive/` and `scripts/non-interactive/` (including the `clod` wrapper) get no tests and no
   coverage. The function library, `.ci/` + `.githooks/`, the root runners and the shims must be fully tested.
 - Every public helper (`topic::name`) in `scripts/functions/*.bash` has tests in `test/functions/<topic>.bats` (or a
   topic-prefixed `<topic>_*.bats`) covering each behavior, the edge-case sweep (empty, whitespace, single/multi

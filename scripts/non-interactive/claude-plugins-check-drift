@@ -30,9 +30,6 @@ log::enable_err_trap
 args::handle_help_flag "$@"
 args::check_no_args "$@"
 
-# Resolve the real binary rather than calling `claude`: that name resolves to this repo's
-# wrapper, which derives CLAUDE_CONFIG_DIR from PWD (defeating the per-profile loop below)
-# and pins ANTHROPIC_MODEL.
 CLAUDE_BIN="$(commands::executable_path claude)" || log::die 'claude executable not found'
 readonly CLAUDE_BIN
 

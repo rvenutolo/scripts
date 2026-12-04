@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # @description Run the real `ccusage` with CLAUDE_CONFIG_DIR resolved the same
-#              way the `claude` wrapper resolves it: an already-set (non-empty)
+#              way the `clod` wrapper resolves it: an already-set (non-empty)
 #              value is honored verbatim; otherwise the profile is derived from
 #              PWD (at or under ${WORK_PROJECTS_DIR} -> work profile, else
 #              personal).

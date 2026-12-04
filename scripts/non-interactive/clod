@@ -6,7 +6,7 @@
 #              or under ${WORK_PROJECTS_DIR} -> work profile, else personal).
 #              Lives in non-interactive/ (not interactive/ like other wrappers)
 #              because profile selection must also cover cron, `ssh host
-#              claude ...`, and other non-interactive launches. Also passes
+#              clod ...`, and other non-interactive launches. Also passes
 #              --model and --effort (from DEFAULT_MODEL / DEFAULT_EFFORT below)
 #              ahead of the caller's arguments, so a /model or /effort choice
 #              another session persisted into settings.json never leaks into a

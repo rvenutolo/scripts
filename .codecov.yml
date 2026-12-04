@@ -10,7 +10,7 @@
 #               run-install-scripts, run-set-up-scripts, run-tests,
 #               shellcheck-scripts), exercised by test/root.
 #   shims     — scripts/shims/, exercised by test/shims. The pkill/killall
-#               guards the claude wrapper puts on PATH.
+#               guards the clod wrapper puts on PATH.
 #   python    — .ci/rewrite-readme-links, exercised by its bats file and
 #               test/ci/build-docs.bats. The repo's Python, which kcov cannot
 #               measure.
