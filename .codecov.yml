@@ -1,5 +1,6 @@
-# Coverage is collected by kcov (.github/actions/coverage) as four independent
-# measurements, uploaded from coverage.yml under four flags:
+# Coverage is collected by .github/actions/coverage as five independent
+# measurements, uploaded from coverage.yml under five flags (kcov for the
+# shell trees, coverage.py for python):
 #
 #   functions — scripts/functions, exercised by test/functions. The helper
 #               library the repo ships. This is the headline number.
@@ -10,6 +11,9 @@
 #               shellcheck-scripts), exercised by test/root.
 #   shims     — scripts/shims/, exercised by test/shims. The pkill/killall
 #               guards the claude wrapper puts on PATH.
+#   python    — .ci/rewrite-readme-links, exercised by its bats file and
+#               test/ci/build-docs.bats. The repo's Python, which kcov cannot
+#               measure.
 #
 # They are kept apart on purpose. Merging them would change what the headline
 # number means, and a regression in one tree must not be masked by another's
@@ -35,6 +39,8 @@ flags:
   root:
     carryforward: true
   shims:
+    carryforward: true
+  python:
     carryforward: true
 coverage:
   status:
@@ -69,6 +75,12 @@ coverage:
         flags:
           - shims
         # Same terms as `gates` above.
+        target: auto
+        threshold: 1%
+      python:
+        flags:
+          - python
+        # Same terms as `gates` above; coverage.py is deterministic too.
         target: auto
         threshold: 1%
     patch:

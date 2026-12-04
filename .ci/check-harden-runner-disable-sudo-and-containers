@@ -59,9 +59,11 @@ readonly EXEMPT=(
   'ci.yml:commitlint'                                     # determinate-nix-action needs root to write /nix
   'ci.yml:nix-flake-check'                                # determinate-nix-action needs root to write /nix
   'ci.yml:coverage'                                       # determinate-nix-action needs root to write /nix
+  'ci.yml:coverage-python'                                # determinate-nix-action needs root to write /nix
   'ci.yml:coverage-shard'                                 # determinate-nix-action needs root to write /nix
   'coverage.yml:coverage'                                 # determinate-nix-action needs root to write /nix
   'coverage.yml:coverage-gates'                           # determinate-nix-action needs root to write /nix
+  'coverage.yml:coverage-python'                          # determinate-nix-action needs root to write /nix
   'coverage.yml:coverage-root'                            # determinate-nix-action needs root to write /nix
   'coverage.yml:coverage-shims'                           # determinate-nix-action needs root to write /nix
   'coverage-drop.yml:report'                              # determinate-nix-action needs root to write /nix

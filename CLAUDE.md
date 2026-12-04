@@ -5,7 +5,8 @@ Guidance for Claude Code when working in this repository.
 ## Repository Purpose
 
 Personal collection of bash scripts for system setup, package install, and day-to-day utilities on the user's Linux
-machines. Pure shell, no build system. A BATS suite under `test/` covers the function library, the `.ci/` and
+machines. Shell, plus one Python docs-build helper (`.ci/rewrite-readme-links`, checked by ruff, `ruff format`, and
+`mypy --strict`); no build system. A BATS suite under `test/` covers the function library, the `.ci/` and
 `.githooks/` gates, the root runners, and the shims; the day-to-day scripts are untested by design.
 
 ## Layout
@@ -307,9 +308,10 @@ For prompt tests, set `SCRIPTS_AUTO_ANSWER=y` to accept defaults, or feed stdin 
 
 ### Coverage
 
-`.github/actions/coverage` runs kcov in four scopes, uploaded under separate Codecov flags: `functions`
+`.github/actions/coverage` runs five scopes, uploaded under separate Codecov flags: kcov for `functions`
 (`scripts/functions`, the headline number), `gates` (`.ci/`, `.githooks/`), `root` (root runners), `shims`
-(`scripts/shims/`). Keep them separate.
+(`scripts/shims/`), and coverage.py for `python` (`.ci/rewrite-readme-links`, via `COVERAGE_PROCESS_START`). Keep them
+separate.
 
 A failing `codecov/project*` status on `main` opens a `coverage-drop` issue for that flag, or comments on the open one
 (`coverage-drop.yml` → `.ci/report-coverage-drop`). Nothing blocks PRs on coverage.
