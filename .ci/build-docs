@@ -5,6 +5,7 @@
 #              under non-interactive/, interactive/, install/, set_up/, misc/,
 #              shims/, and the repo root. Output lands in .docs/functions/ and
 #              .docs/scripts/ (gitignored, regenerated on every build).
+#              shdoc's index links are rewritten to MkDocs' heading ids.
 #              Companion config: .mkdocs.yml. Companion deploy:
 #              .github/workflows/pages.yml.
 # @noargs
@@ -39,6 +40,33 @@ function reset_output_dirs() {
   dirs::create "${DOCS_SCRIPTS_DIR}"
 }
 
+# @description Rewrite each shdoc index link target to the id MkDocs gives the
+#              heading it names. shdoc strips underscores from the target
+#              (`#filesassertexists`) while MkDocs' toc slug keeps them
+#              (`filesassert_exists`), so unrewritten links land nowhere. The slug
+#              follows Python-Markdown's default for ASCII text: lowercase, drop
+#              characters other than word characters, spaces, and hyphens, trim,
+#              and collapse each run of spaces and hyphens to one hyphen. Lines
+#              that are not shdoc index items pass through unchanged.
+# @noargs
+# @stdin shdoc markdown output.
+# @stdout The same markdown with index link targets rewritten.
+# shellcheck disable=SC2120 # args::check_no_args "$@" is the repo's no-args guard; SC2120 is a false positive
+function rewrite_index_anchors() {
+  args::check_no_args "$@"
+  gawk '
+    match($0, /^\* \[([^]]+)\]\(#[^)]*\)$/, m) {
+      slug = tolower(m[1])
+      gsub(/[^[:alnum:]_ -]/, "", slug)
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", slug)
+      gsub(/[- ]+/, "-", slug)
+      printf("* [%s](#%s)\n", m[1], slug)
+      next
+    }
+    { print }
+  '
+}
+
 # @description Run shdoc on a file and write its markdown to the destination.
 # @arg $1 src source bash file
 # @arg $2 dest destination markdown file
@@ -46,7 +74,8 @@ function shdoc_one() {
   args::check_exactly_2_args "$@"
   local -r src="$1"
   local -r dest="$2"
-  gawk -f "${SHDOC}" < "${src}" > "${dest}"
+  # shellcheck disable=SC2119 # no args passed; args::check_no_args "$@" is the repo's no-args guard
+  gawk -f "${SHDOC}" < "${src}" | rewrite_index_anchors > "${dest}"
 }
 
 # @description Render the file-level shdoc header of a top-level script to markdown: title (basename),
@@ -181,7 +210,8 @@ function shdoc_script_one() {
   local -r title="$(basename -- "${src}")"
   {
     render_script_header "${src}" "${title}"
-    gawk -f "${SHDOC}" < "${src}"
+    # shellcheck disable=SC2119 # no args passed; args::check_no_args "$@" is the repo's no-args guard
+    gawk -f "${SHDOC}" < "${src}" | rewrite_index_anchors
   } > "${dest}"
 }
 
