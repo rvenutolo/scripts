@@ -69,7 +69,7 @@ function sdkman_jdks::set_default_jdk_by_id() {
 #   The installed/in-use markers `sdk list java` prints are deliberately discarded — installed
 #   state is owned by the candidates dir (see sdkman_jdks::get_formatted_installed_jdks).
 #   Vendor rows are selected by the sdkman_jdks::_vendor_suffix suffix on the trailing Identifier
-#   column, not by a fixed field index: `sdk list java` prints a 4-column table today and a
+#   column, not by a fixed field index: `sdk list java` prints a 4-column table, or a
 #   6-column one (with Dist and Status) on older SDKMAN releases, and keying on `$NF` parses both.
 #   Rows SDKMAN marks "local only" are dropped: those versions sit in the candidates dir but the
 #   API no longer serves them, so they are not available to install, and every consumer of this
