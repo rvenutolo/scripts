@@ -60,7 +60,7 @@ function main() {
   local recent=3
   local seen_sep=0
   local -a claude_args=()
-  while (($#)); do
+  while ! args::no_args "$@"; do
     if ((seen_sep)); then
       claude_args+=("$1")
       shift
@@ -76,7 +76,7 @@ function main() {
         shift
         ;;
       --recent)
-        if (($# < 2)); then
+        if ! args::has_at_least_num_args 2 "$@"; then
           log::die "--recent requires a value"
         fi
         recent="$2"

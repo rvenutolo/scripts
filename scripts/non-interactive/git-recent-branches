@@ -18,10 +18,10 @@ args::handle_help_flag "$@"
 
 count=10
 positional=()
-while [[ $# -gt 0 ]]; do
+while ! args::no_args "$@"; do
   case "$1" in
     --count)
-      [[ $# -ge 2 ]] || log::die "--count requires a value"
+      args::has_at_least_num_args 2 "$@" || log::die "--count requires a value"
       count="$2"
       shift 2
       ;;

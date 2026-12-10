@@ -104,7 +104,7 @@ function main() {
   local before after status=0
   # shellcheck disable=SC2119 # intentional no-arg call; repo_state takes no args
   before="$(repo_state)"
-  if (($# == 0)); then
+  if args::no_args "$@"; then
     local targets_file
     files::create_temp targets_file
     # shellcheck disable=SC2119 # intentional no-arg call; default_targets takes no args
