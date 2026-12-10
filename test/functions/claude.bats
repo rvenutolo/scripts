@@ -4,6 +4,7 @@ bats_require_minimum_version 1.5.0
 
 setup() {
   load '../test_helper/common'
+  load '../test_helper/dual_mode'
   # shellcheck disable=SC1091
   source "${SCRIPTS_DIR}/functions/args.bash"
   # shellcheck disable=SC1091
@@ -635,4 +636,62 @@ make_multiline_session() {
   run claude::profile_dirs extra
   assert_failure 1
   assert_output --partial 'Expected no arguments'
+}
+
+# ---------- claude::drop_builtin_plugin_ids ----------
+
+@test "drop_builtin_plugin_ids: mixed input keeps non-builtin IDs in order (stdin)" {
+  dual_mode::assert_stdin 'claude::drop_builtin_plugin_ids' $'a@mkt\nb@builtin\nc@other\n' $'a@mkt\nc@other'
+}
+
+@test "drop_builtin_plugin_ids: mixed input keeps non-builtin IDs in order (file)" {
+  dual_mode::assert_file 'claude::drop_builtin_plugin_ids' $'a@mkt\nb@builtin\nc@other\n' $'a@mkt\nc@other'
+}
+
+@test "drop_builtin_plugin_ids: all builtin prints nothing and succeeds (stdin)" {
+  dual_mode::assert_stdin 'claude::drop_builtin_plugin_ids' $'a@builtin\nb@builtin\n' ''
+}
+
+@test "drop_builtin_plugin_ids: all builtin prints nothing and succeeds (file)" {
+  dual_mode::assert_file 'claude::drop_builtin_plugin_ids' $'a@builtin\nb@builtin\n' ''
+}
+
+@test "drop_builtin_plugin_ids: no builtin passes everything (stdin)" {
+  dual_mode::assert_stdin 'claude::drop_builtin_plugin_ids' $'a@m\nb@n\n' $'a@m\nb@n'
+}
+
+@test "drop_builtin_plugin_ids: no builtin passes everything (file)" {
+  dual_mode::assert_file 'claude::drop_builtin_plugin_ids' $'a@m\nb@n\n' $'a@m\nb@n'
+}
+
+@test "drop_builtin_plugin_ids: empty input prints nothing (stdin)" {
+  dual_mode::assert_stdin 'claude::drop_builtin_plugin_ids' '' ''
+}
+
+@test "drop_builtin_plugin_ids: empty input prints nothing (file)" {
+  dual_mode::assert_file 'claude::drop_builtin_plugin_ids' '' ''
+}
+
+@test "drop_builtin_plugin_ids: builtin only as a substring is kept (stdin)" {
+  dual_mode::assert_stdin 'claude::drop_builtin_plugin_ids' \
+    $'foo-builtin@mkt\nx@builtin-mkt\nx@builtinx\n' $'foo-builtin@mkt\nx@builtin-mkt\nx@builtinx'
+}
+
+@test "drop_builtin_plugin_ids: builtin only as a substring is kept (file)" {
+  dual_mode::assert_file 'claude::drop_builtin_plugin_ids' \
+    $'foo-builtin@mkt\nx@builtin-mkt\nx@builtinx\n' $'foo-builtin@mkt\nx@builtin-mkt\nx@builtinx'
+}
+
+@test "drop_builtin_plugin_ids: last line without a trailing newline is kept (stdin)" {
+  dual_mode::assert_stdin 'claude::drop_builtin_plugin_ids' $'a@m\nb@n' $'a@m\nb@n'
+}
+
+@test "drop_builtin_plugin_ids: last line without a trailing newline is kept (file)" {
+  dual_mode::assert_file 'claude::drop_builtin_plugin_ids' $'a@m\nb@n' $'a@m\nb@n'
+}
+
+@test "drop_builtin_plugin_ids: two args fails the arity guard" {
+  run claude::drop_builtin_plugin_ids a b
+  assert_failure 1
+  assert_output --partial 'Expected exactly 1 argument'
 }
