@@ -84,7 +84,7 @@ function update_profile_plugins() {
   local -a plugin_ids
   mapfile -t plugin_ids < "${ids_tmp}"
   if ((${#plugin_ids[@]} == 0)); then
-    log::log "No plugins installed in ${config_dir}"
+    log::log "No marketplace plugins installed in ${config_dir}"
   fi
 
   local plugin_id

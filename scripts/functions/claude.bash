@@ -75,7 +75,7 @@ function claude::drop_builtin_plugin_ids() {
 # @stdout every stdin line not ending in `@builtin`
 function claude::_drop_builtin_plugin_ids() {
   local plugin_id
-  # The `||` arm emits a final line that has no trailing newline.
+  # The `||` arm keeps a final line that has no trailing newline.
   while IFS= read -r plugin_id || strings::is_not_empty "${plugin_id}"; do
     if [[ "${plugin_id}" != *@builtin ]]; then
       printf '%s\n' "${plugin_id}"
