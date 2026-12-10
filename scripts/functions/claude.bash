@@ -53,6 +53,36 @@ function claude::profile_dirs() {
   done
 }
 
+# @description Drop Claude Code's bundled plugins from a list of plugin IDs. A bundled plugin's
+#   ID ends in `@builtin`; it belongs to no marketplace and Claude Code updates it itself, so
+#   `claude plugin` subcommands that look plugins up in a marketplace cannot find it. Reads
+#   from stdin or a file argument.
+# @arg $1 path to a file of plugin IDs, one per line (optional; reads stdin if omitted)
+# @stdout every input ID not ending in `@builtin`, one per line, in input order
+function claude::drop_builtin_plugin_ids() {
+  if [[ $# -gt 0 ]]; then
+    args::check_exactly_1_arg "$@"
+    claude::_drop_builtin_plugin_ids < "$1"
+  else
+    args::check_for_stdin
+    claude::_drop_builtin_plugin_ids
+  fi
+}
+
+# @description Stdin worker for `claude::drop_builtin_plugin_ids`. A read loop rather than
+#   `grep --invert-match`, which exits 1 when every ID is dropped.
+# @noargs
+# @stdout every stdin line not ending in `@builtin`
+function claude::_drop_builtin_plugin_ids() {
+  local plugin_id
+  # The `||` arm emits a final line that has no trailing newline.
+  while IFS= read -r plugin_id || strings::is_not_empty "${plugin_id}"; do
+    if [[ "${plugin_id}" != *@builtin ]]; then
+      printf '%s\n' "${plugin_id}"
+    fi
+  done
+}
+
 # @description Encode an absolute path into a Claude Code project-dir name by replacing
 #   every `/` and `.` with `-` (e.g. `/home/x/.config/y` -> `-home-x--config-y`).
 # @arg $1 path absolute path to encode
