@@ -28,7 +28,7 @@ function grep::_stdin_matches() { # pass-through: forwards grep options and patt
 # @exitcode 0 if true
 # @exitcode 1 if false
 function grep::contains_exactly() {
-  if [[ $# -gt 1 ]]; then
+  if args::has_at_least_num_args 2 "$@"; then
     args::check_exactly_2_args "$@"
     local -r file="$1"
     local -r str="$2"
@@ -49,7 +49,7 @@ function grep::contains_exactly() {
 # @exitcode 0 if true
 # @exitcode 1 if false
 function grep::contains_exactly_ignore_case() {
-  if [[ $# -gt 1 ]]; then
+  if args::has_at_least_num_args 2 "$@"; then
     args::check_exactly_2_args "$@"
     local -r file="$1"
     local -r str="$2"
@@ -70,7 +70,7 @@ function grep::contains_exactly_ignore_case() {
 # @exitcode 0 if true
 # @exitcode 1 if false
 function grep::contains_regex() {
-  if [[ $# -gt 1 ]]; then
+  if args::has_at_least_num_args 2 "$@"; then
     args::check_exactly_2_args "$@"
     local -r file="$1"
     local -r pattern="$2"
@@ -91,7 +91,7 @@ function grep::contains_regex() {
 # @exitcode 0 if true
 # @exitcode 1 if false
 function grep::contains_regex_ignore_case() {
-  if [[ $# -gt 1 ]]; then
+  if args::has_at_least_num_args 2 "$@"; then
     args::check_exactly_2_args "$@"
     local -r file="$1"
     local -r pattern="$2"
@@ -112,7 +112,7 @@ function grep::contains_regex_ignore_case() {
 # @exitcode 0 if true
 # @exitcode 1 if false
 function grep::contains_perl_regex() {
-  if [[ $# -gt 1 ]]; then
+  if args::has_at_least_num_args 2 "$@"; then
     args::check_exactly_2_args "$@"
     local -r file="$1"
     local -r pattern="$2"
@@ -133,7 +133,7 @@ function grep::contains_perl_regex() {
 # @exitcode 0 if true
 # @exitcode 1 if false
 function grep::contains_perl_regex_ignore_case() {
-  if [[ $# -gt 1 ]]; then
+  if args::has_at_least_num_args 2 "$@"; then
     args::check_exactly_2_args "$@"
     local -r file="$1"
     local -r pattern="$2"
@@ -154,7 +154,7 @@ function grep::contains_perl_regex_ignore_case() {
 # @exitcode 0 if true
 # @exitcode 1 if false
 function grep::contains_word() {
-  if [[ $# -gt 1 ]]; then
+  if args::has_at_least_num_args 2 "$@"; then
     args::check_exactly_2_args "$@"
     local -r file="$1"
     local -r word="$2"
@@ -175,7 +175,7 @@ function grep::contains_word() {
 # @exitcode 0 if true
 # @exitcode 1 if false
 function grep::contains_word_ignore_case() {
-  if [[ $# -gt 1 ]]; then
+  if args::has_at_least_num_args 2 "$@"; then
     args::check_exactly_2_args "$@"
     local -r file="$1"
     local -r word="$2"
@@ -196,7 +196,7 @@ function grep::contains_word_ignore_case() {
 # @exitcode 0 if true
 # @exitcode 1 if false
 function grep::contains_word_regex() {
-  if [[ $# -gt 1 ]]; then
+  if args::has_at_least_num_args 2 "$@"; then
     args::check_exactly_2_args "$@"
     local -r file="$1"
     local -r pattern="$2"
@@ -217,7 +217,7 @@ function grep::contains_word_regex() {
 # @exitcode 0 if true
 # @exitcode 1 if false
 function grep::contains_word_regex_ignore_case() {
-  if [[ $# -gt 1 ]]; then
+  if args::has_at_least_num_args 2 "$@"; then
     args::check_exactly_2_args "$@"
     local -r file="$1"
     local -r pattern="$2"

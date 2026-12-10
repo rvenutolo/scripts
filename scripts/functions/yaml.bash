@@ -4,7 +4,7 @@
 # Output: stdout — JSON equivalent of the YAML input
 # @arg $1 YAML file path (optional; reads stdin if omitted)
 function yaml::to_json() {
-  if [[ $# -gt 0 ]]; then
+  if ! args::no_args "$@"; then
     args::check_exactly_1_arg "$@"
     yq --output-format=json '.' "$1"
   else
@@ -17,7 +17,7 @@ function yaml::to_json() {
 # Output: stdout — YAML equivalent of the JSON input
 # @arg $1 JSON file path (optional; reads stdin if omitted)
 function yaml::from_json() {
-  if [[ $# -gt 0 ]]; then
+  if ! args::no_args "$@"; then
     args::check_exactly_1_arg "$@"
     yq --input-format=json --output-format=yaml '.' "$1"
   else

@@ -4,7 +4,7 @@
 # Output: stdout — JSON with all object keys sorted
 # @arg $1 JSON file path (optional; reads stdin if omitted)
 function json::sort() {
-  if [[ $# -gt 0 ]]; then
+  if ! args::no_args "$@"; then
     args::check_exactly_1_arg "$@"
     jq --sort-keys '.' "$1"
   else
@@ -25,7 +25,7 @@ function json::sort() {
 # @arg $1 JSON file path (optional; reads stdin if omitted)
 function json::key_paths() {
   local -r filter='[ paths(scalars) | map(if type == "number" then "[" + tostring + "]" else "." + . end) | join("") ] | unique | .[]'
-  if [[ $# -gt 0 ]]; then
+  if ! args::no_args "$@"; then
     args::check_exactly_1_arg "$@"
     jq --raw-output "${filter}" "$1"
   else

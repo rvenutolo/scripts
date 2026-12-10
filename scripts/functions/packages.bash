@@ -28,14 +28,14 @@ function packages::get_universal() {
   shift
   local packages_to_ignore=()
   local quiet=''
-  while [[ $# -gt 0 ]]; do
+  while ! args::no_args "$@"; do
     case "$1" in
       --ignore)
-        if [[ $# -lt 2 ]]; then
+        if ! args::has_at_least_num_args 2 "$@"; then
           log::die '--ignore requires at least one argument'
         fi
         shift
-        while [[ $# -gt 0 ]] && [[ ! "$1" =~ ^- ]]; do
+        while ! args::no_args "$@" && [[ ! "$1" =~ ^- ]]; do
           packages_to_ignore+=("$1")
           shift
         done
@@ -122,14 +122,14 @@ function packages::get_distro() {
   shift
   local packages_to_ignore=()
   local quiet=''
-  while [[ $# -gt 0 ]]; do
+  while ! args::no_args "$@"; do
     case "$1" in
       --ignore)
-        if [[ $# -lt 2 ]]; then
+        if ! args::has_at_least_num_args 2 "$@"; then
           log::die '--ignore requires at least one argument'
         fi
         shift
-        while [[ $# -gt 0 ]] && [[ ! "$1" =~ ^- ]]; do
+        while ! args::no_args "$@" && [[ ! "$1" =~ ^- ]]; do
           packages_to_ignore+=("$1")
           shift
         done
@@ -209,14 +209,14 @@ function packages::get_distro() {
 function packages::get_sdkman() {
   local packages_to_ignore=()
   local quiet=''
-  while [[ $# -gt 0 ]]; do
+  while ! args::no_args "$@"; do
     case "$1" in
       --ignore)
-        if [[ $# -lt 2 ]]; then
+        if ! args::has_at_least_num_args 2 "$@"; then
           log::die '--ignore requires at least one argument'
         fi
         shift
-        while [[ $# -gt 0 ]] && [[ ! "$1" =~ ^- ]]; do
+        while ! args::no_args "$@" && [[ ! "$1" =~ ^- ]]; do
           packages_to_ignore+=("$1")
           shift
         done

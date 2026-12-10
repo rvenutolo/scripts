@@ -14,7 +14,7 @@ args::handle_help_flag "$@"
 WRITE_PACKAGES=1
 EXTRA_ARGS=()
 
-while [[ $# -gt 0 ]]; do
+while ! args::no_args "$@"; do
   case "$1" in
     --no-write-packages)
       WRITE_PACKAGES=''

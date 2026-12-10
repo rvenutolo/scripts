@@ -60,7 +60,7 @@ function claude::profile_dirs() {
 # @arg $1 path to a file of plugin IDs, one per line (optional; reads stdin if omitted)
 # @stdout every input ID not ending in `@builtin`, one per line, in input order
 function claude::drop_builtin_plugin_ids() {
-  if [[ $# -gt 0 ]]; then
+  if ! args::no_args "$@"; then
     args::check_exactly_1_arg "$@"
     claude::_drop_builtin_plugin_ids < "$1"
   else

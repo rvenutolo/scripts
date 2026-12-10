@@ -691,7 +691,7 @@ function files::largest_all() {
 # Output: stdout — hex SHA-256 digest
 # @arg $1 file path (optional; reads stdin if omitted)
 function files::hash() {
-  if [[ $# -gt 0 ]]; then
+  if ! args::no_args "$@"; then
     args::check_exactly_1_arg "$@"
     local -r file="$1"
     files::assert_exists "${file}"

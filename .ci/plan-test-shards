@@ -98,7 +98,7 @@ function main() { # variadic: optional roots
   fi
 
   local -a roots=("$@")
-  if (($# == 0)); then
+  if args::no_args "$@"; then
     local suites_tmp
     files::create_temp suites_tmp
     # shellcheck disable=SC2154 # suites_tmp assigned by files::create_temp via nameref
