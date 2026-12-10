@@ -11,6 +11,7 @@
 #              Replaces topgrade's built-in `claude_code_plugins` step, which covers only one
 #              profile, the one CLAUDE_CONFIG_DIR selects --
 #              leaving the other profile's plugins to rot indefinitely.
+#              Plugins bundled with Claude Code (`@builtin`) are skipped: Claude Code updates them.
 #              A marketplace refresh, plugin update, or reinstall that fails is logged and skipped so the
 #              remaining plugins and profiles are still processed; the script then exits 1.
 #              Never blanket-filter a non-zero exit in cron: read the log to see what failed.
@@ -70,8 +71,11 @@ function update_profile_plugins() {
 
   local ids_tmp
   files::create_temp ids_tmp
+  # Builtin plugins are listed too, but belong to no marketplace and Claude Code updates them
+  # itself, so `plugin update` cannot find them.
   # shellcheck disable=SC2154 # ids_tmp assigned by files::create_temp via nameref
-  if ! "${CLAUDE_BIN}" plugin list --json < '/dev/null' | jq --raw-output '.[].id' > "${ids_tmp}"; then
+  if ! "${CLAUDE_BIN}" plugin list --json < '/dev/null' | jq --raw-output '.[].id' \
+    | claude::drop_builtin_plugin_ids > "${ids_tmp}"; then
     log::warn "Failed to list installed plugins in ${config_dir}"
     __update_profile_plugins_ref=$((failures + 1))
     return

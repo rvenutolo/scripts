@@ -14,6 +14,7 @@
 #              anything declared but missing silently does nothing. An `enabledPlugins` entry set to
 #              `false` counts as declared -- key presence is the test, not the value, because an
 #              explicit `false` is a deliberate installed-but-off choice.
+#              Plugins bundled with Claude Code (`@builtin`) are out of scope on both sides.
 #              A profile whose state cannot be read is reported and skipped so the remaining profiles
 #              are still checked; the script then exits 1 along with any real drift.
 # @noargs
@@ -111,15 +112,19 @@ function check_profile() {
   # Every claude call below reads stdin from /dev/null. This script runs unattended under
   # topgrade and cron, where stdin is an inherited pipe that never closes; claude reads it and
   # blocks forever rather than failing. /dev/null gives it an immediate EOF.
+  # Builtin plugins ship with Claude Code and are never declared, so both the installed and the
+  # declared lists drop them.
   # shellcheck disable=SC2154 # installed_plugins_tmp assigned by files::create_temp via nameref
-  if ! "${CLAUDE_BIN}" plugin list --json < '/dev/null' | jq --raw-output '.[].id' | sort > "${installed_plugins_tmp}"; then
+  if ! "${CLAUDE_BIN}" plugin list --json < '/dev/null' | jq --raw-output '.[].id' \
+    | claude::drop_builtin_plugin_ids | sort > "${installed_plugins_tmp}"; then
     log::warn "Failed to list installed plugins in ${config_dir}"
     __check_profile_ref=1
     return
   fi
 
   # shellcheck disable=SC2154 # declared_plugins_tmp assigned by files::create_temp via nameref
-  if ! jq --raw-output '.enabledPlugins // {} | keys[]' "${settings_file}" | sort > "${declared_plugins_tmp}"; then
+  if ! jq --raw-output '.enabledPlugins // {} | keys[]' "${settings_file}" \
+    | claude::drop_builtin_plugin_ids | sort > "${declared_plugins_tmp}"; then
     log::warn "Failed to read enabledPlugins from ${settings_file}"
     __check_profile_ref=1
     return
