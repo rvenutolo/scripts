@@ -252,6 +252,14 @@ must be listed in its `GATED` array.
 - **New `.ci/` scripts** need a paired `test/ci/<name>.bats` (`.ci/check-script-has-test`, which also covers root
   runners → `test/root/`, hooks → `test/ci/`, shims → `test/shims/`).
 
+## Work Identifiers
+
+- Never write work identifiers (the employer's name, internal hostnames, internal domains, resolver IPs) into this repo;
+  use generic "work" naming. A sensitive file a work script needs is downloaded encrypted from the `crypt` repo, and
+  work-only scripts exit early unless `hosts::is_work`.
+- This governs what gets written: do not search existing files for identifiers, and do not ask the owner for a list of
+  them.
+
 ## Comments
 
 Comments and docs describe the present state, not history. No issue/PR numbers, no accounts of prior implementations,
